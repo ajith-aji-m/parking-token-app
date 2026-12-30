@@ -4,3 +4,11 @@ export const formatRupees = (value: number | string | null | undefined) => rupee
 
 export const formatTime = (iso: string) =>
     new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+/** 330 -> "5 h 30 min", 0 -> "0 min". */
+export const formatMinutes = (minutes: number) => {
+    const h = Math.floor(minutes / 60);
+    const m = Math.round(minutes % 60);
+    if (!h) return `${m} min`;
+    return m ? `${h} h ${m} min` : `${h} h`;
+};

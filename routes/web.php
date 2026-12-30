@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AttendantActivityController;
 use App\Http\Controllers\Admin\AttendantController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\DashboardController;
@@ -15,6 +16,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::resource('branches', BranchController::class)->except(['destroy'])->parameters(['branches' => 'branch']);
 
+    Route::get('attendants/activity', AttendantActivityController::class)->name('attendants.activity');
     Route::resource('attendants', AttendantController::class)->except(['show', 'destroy']);
     Route::patch('attendants/{attendant}/toggle', [AttendantController::class, 'toggle'])->name('attendants.toggle');
 

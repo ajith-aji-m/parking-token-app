@@ -19,7 +19,7 @@ How the parking token backend and admin web app are built, and how the mobile ga
  │  routes/api.php (M8)        routes/web.php            routes/channels.php      │
  │  Api controllers            Admin controllers         private organisation.{id}│
  │            └──────────────┬──────────┘                                         │
- │                    Services: VisitService · FeeCalculator · AuditLogger        │
+ │                    Services: VisitService · FeeCalculator · AuditLogger · …    │
  │                    Models (Eloquent) · Enums                                   │
  │                    Events: LotActivity (ShouldBroadcast, after commit)         │
  └───────┬───────────────────────────────┬─────────────────────────┬──────────────┘
@@ -45,6 +45,8 @@ How the parking token backend and admin web app are built, and how the mobile ga
 - **FeeCalculator**: pure maths, no database. Hourly rules (first period fee, per started extra hour, optional daily cap per 24 h block, free minutes) and per-day rules. The mobile app will mirror this logic so it can price an exit offline; the server re-checks on sync.
 - **VisitService**: the gate rules. `recordEntry` (normalises the plate, closes a forgotten open ticket for the same plate with no charge, issues a token if the phone didn't send one), `recordExit` (locks the row, prices it with the rule valid at time in, records the payment against the open shift), `closeNoExit`. Every write is idempotent on the phone-made UUID, so a retried sync never makes duplicates.
 - **AuditLogger**: one row per change, with who, what field, old and new value.
+- **AttendantActivityReport**: per attendant and time range, vehicles entered and exited, cash and UPI collected, and minutes signed in (each session clipped to the range). One grouped query per figure for all matching attendants; only the attendant list is paginated. Days are midnight to midnight in the branch's time zone.
+- Visit and payment times are converted to UTC before saving, because Eloquent drops a Carbon's offset when it writes a timestamp.
 
 ## Modules
 

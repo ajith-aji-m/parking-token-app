@@ -59,9 +59,14 @@ export default function BranchShow({ branch, stats, attendants, vehicleTypes }: 
                         <h2 id="attendants-heading" className="font-semibold">
                             Attendants
                         </h2>
-                        <Button variant="link" size="sm" asChild>
-                            <Link href={route('attendants.index', { branch: branch.id })}>Manage</Link>
-                        </Button>
+                        <div className="flex items-center">
+                            <Button variant="link" size="sm" asChild>
+                                <Link href={route('attendants.activity', { branch: branch.id })}>Activity</Link>
+                            </Button>
+                            <Button variant="link" size="sm" asChild>
+                                <Link href={route('attendants.index', { branch: branch.id })}>Manage</Link>
+                            </Button>
+                        </div>
                     </div>
                     {attendants.length === 0 ? (
                         <p className="text-muted-foreground px-4 py-6 text-sm">No attendants at this branch yet.</p>

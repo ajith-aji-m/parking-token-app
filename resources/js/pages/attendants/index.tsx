@@ -41,11 +41,16 @@ export default function AttendantsIndex({ attendants, branches, filters }: Props
                 title="Attendants"
                 description="Gate staff sign in on the mobile app with their phone number and PIN."
                 actions={
-                    <Button asChild>
-                        <Link href={route('attendants.create')}>
-                            <Plus /> Add attendant
-                        </Link>
-                    </Button>
+                    <>
+                        <Button variant="outline" asChild>
+                            <Link href={route('attendants.activity', filters.branch ? { branch: filters.branch } : {})}>Activity report</Link>
+                        </Button>
+                        <Button asChild>
+                            <Link href={route('attendants.create')}>
+                                <Plus /> Add attendant
+                            </Link>
+                        </Button>
+                    </>
                 }
             />
 
