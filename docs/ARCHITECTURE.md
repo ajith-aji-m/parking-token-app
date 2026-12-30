@@ -53,7 +53,7 @@ Each module is a vertical slice: migration, model, service, controller, page and
 | # | Module | Entry point | Depends on |
 |---|---|---|---|
 | M1 | Foundation and auth | `bootstrap/app.php`, `EnsureUserIsAdmin`, `RegisteredUserController` | none |
-| M2 | Organisations and branches | `BranchController`, `pages/branches/*` | M1 |
+| M2 | Organisations and branches | `BranchController`, `Settings/OrganisationController`, `pages/branches/*`, `pages/settings/business.tsx` | M1 |
 | M3 | Attendants | `AttendantController`, `pages/attendants/*` | M2 |
 | M4 | Vehicle types and rates | `RateController`, `FeeCalculator`, `pages/rates/index.tsx` | M2 |
 | M5 | Visits (entries and exits) | `VisitService`, `Visit` | M3, M4 |

@@ -23,13 +23,14 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it is built) and 
 ## What works today
 
 - Admin sign-up creates the business (organisation) and its admin. Only active admins can sign in to the web app; attendants are blocked from it.
+- **Business settings**: Settings > Business lets the admin edit the business name and phone.
 - **Branches**: add, edit, open/close each parking spot with capacity, token prefix, long-stay alert hours, auto-print and UPI ID. New branches get Bike, Car, Auto and Heavy vehicle types.
 - **Attendants**: add with name, 10-digit mobile and 4-digit PIN, assign or move to a branch, reset PIN, switch off (with a confirm step) and on.
 - **Rates**: per branch and vehicle type, hourly (first period, per extra hour, daily cap, free minutes) or a fixed fee per day. Saving keeps the old rule, so cars already inside keep their rate. Each rate shows a fee preview.
 - **Today dashboard**: vehicles inside, entries today, cash and GPay/UPI today, collection by attendant and latest entries, filterable by branch, updating live over Reverb.
 - Full data model for the next modules: visits (entries and exits), payments, shifts, attendant sessions and the audit log.
 - Gate logic in `App\Services\VisitService`: entry, exit with fee and payment, forgotten-ticket close on re-entry, idempotent on the phone's UUID.
-- Every admin change (branch, attendant, rate) is written to the audit log.
+- Every admin change (business details, branch, attendant, rate) is written to the audit log.
 
 ## Requirements
 
