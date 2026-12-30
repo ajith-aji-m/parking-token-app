@@ -64,7 +64,9 @@ export default function BranchesIndex({ branches, filters }: { branches: Paginat
                         {branches.data.map((b) => (
                             <tr key={b.id}>
                                 <td className="px-4 py-3">
-                                    <div className="font-medium">{b.name}</div>
+                                    <Link href={route('branches.show', b.id)} className="font-medium hover:underline">
+                                        {b.name}
+                                    </Link>
                                     {b.address && <div className="text-muted-foreground text-xs">{b.address}</div>}
                                 </td>
                                 <td className="px-4 py-3 font-mono">{b.token_prefix}</td>

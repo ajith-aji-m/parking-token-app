@@ -1,6 +1,7 @@
 import { AdminPage } from '@/components/admin-page';
 import { BranchPicker } from '@/components/branch-picker';
 import { PageHeader } from '@/components/page-header';
+import { Stat } from '@/components/stat';
 import { getEcho } from '@/lib/echo';
 import { formatRupees, formatTime } from '@/lib/format';
 import { type SharedData } from '@/types';
@@ -27,18 +28,6 @@ interface Props {
     stats: Stats;
     byAttendant: { name: string; total: string; exits: number }[];
     recent: Recent[];
-}
-
-function Stat({ label, value, icon: Icon }: { label: string; value: string | number; icon: typeof Car }) {
-    return (
-        <div className="bg-card rounded-xl border p-4">
-            <div className="text-muted-foreground flex items-center justify-between text-sm">
-                {label}
-                <Icon className="text-brand-teal dark:text-brand-yellow size-4" />
-            </div>
-            <div className="mt-2 text-2xl font-semibold tabular-nums">{value}</div>
-        </div>
-    );
 }
 
 export default function Dashboard({ branches, branchId, stats, byAttendant, recent }: Props) {

@@ -51,6 +51,15 @@ class VisitServiceTest extends TestCase
         Event::assertDispatched(LotActivity::class, 2);
     }
 
+    public function test_entry_time_with_an_offset_is_stored_as_utc(): void
+    {
+        $visit = app(VisitService::class)->recordEntry($this->lot, $this->attendant, [
+            'plate' => 'TN09AB4321', 'vehicle_type_id' => $this->car->id, 'entry_at' => '2026-12-30T10:00:00+05:30',
+        ]);
+
+        $this->assertSame('2026-12-30 04:30:00', $visit->fresh()->entry_at->utc()->format('Y-m-d H:i:s'));
+    }
+
     public function test_same_uuid_is_only_saved_once(): void
     {
         $id = (string) Str::uuid();

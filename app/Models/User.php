@@ -47,6 +47,12 @@ class User extends Authenticatable
         return $this->hasMany(AttendantSession::class);
     }
 
+    /** Payments this attendant collected. */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === Role::Admin;

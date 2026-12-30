@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M2.4** Branch detail page.
+Current focus: **M3.3** Attendant activity report.
 
 ---
 
@@ -32,7 +32,7 @@ Depends on: M1
 - [x] M2.1 Branch list (search, paginated, inside-now and attendant counts), add and edit forms with validation (2026-12-30)
 - [x] M2.2 New branch gets Bike, Car, Auto and Heavy vehicle types; changes go to the audit log (2026-12-30)
 - [x] M2.3 Organisation settings page: business name and phone. Done when the admin can edit them and a test covers it. (2026-12-30: Settings > Business page, phone cleanup and check, audit log, 6 tests)
-- [ ] M2.4 Branch detail page: today's numbers, its attendants, its rates in one place. Done when it loads with at most 6 queries (assert in a test).
+- [x] M2.4 Branch detail page: today's numbers, its attendants, its rates in one place. Done when it loads with at most 6 queries (assert in a test). (2026-12-30: /branches/{id} with today's figures from the branch's own midnight, attendants with today's collection and signed-in dot, rates; 6 queries; visit times now saved as UTC; 5 tests)
 
 ## M3 Attendants
 Starts at: `app/Http/Controllers/Admin/AttendantController.php`, `resources/js/pages/attendants/*`
@@ -135,5 +135,6 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2026-12-30: M2.4 Branch detail page (6 queries), plus a fix so phone times with an offset are saved as UTC. 68 tests pass.
 - 2026-12-30: M2.3 Business settings page (name and phone, audited). 63 tests pass.
 - 2026-12-30: Milestone 1 done: M1, M2.1–2.2, M3.1–3.2, M4.1–4.3, M5.1, M7.1. 57 tests pass.

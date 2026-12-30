@@ -13,7 +13,7 @@ Route::get('/', fn () => auth()->check() ? to_route('dashboard') : Inertia::rend
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
-    Route::resource('branches', BranchController::class)->except(['show', 'destroy'])->parameters(['branches' => 'branch']);
+    Route::resource('branches', BranchController::class)->except(['destroy'])->parameters(['branches' => 'branch']);
 
     Route::resource('attendants', AttendantController::class)->except(['show', 'destroy']);
     Route::patch('attendants/{attendant}/toggle', [AttendantController::class, 'toggle'])->name('attendants.toggle');

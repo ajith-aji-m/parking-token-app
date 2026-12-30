@@ -35,7 +35,8 @@ class VisitService
             }
 
             $plate = $this->normalisePlate($data['plate']);
-            $entryAt = Carbon::parse($data['entry_at'] ?? now());
+            // Times from the phone carry their own offset (e.g. +05:30). Store them as UTC.
+            $entryAt = Carbon::parse($data['entry_at'] ?? now())->utc();
 
             if ($old = $this->openTicket($lot, $plate)) {
                 $this->closeNoExit($old, $attendant, 're-entry');
@@ -68,7 +69,7 @@ class VisitService
                 return $visit;
             }
 
-            $exitAt ??= now();
+            $exitAt = ($exitAt ?? now())->copy()->utc();
             $minutes = (int) max(0, $visit->entry_at->diffInMinutes($exitAt));
             $rule = $this->ruleFor($visit);
             $fee = $rule ? $this->fees->calculate($rule, $minutes) : 0.0;

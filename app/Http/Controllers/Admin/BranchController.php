@@ -2,18 +2,22 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\PaymentMethod;
 use App\Enums\VisitStatus;
 use App\Models\Lot;
+use App\Models\VehicleType;
 use App\Services\AuditLogger;
+use App\Services\FeeCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class BranchController extends AdminController
 {
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(private AuditLogger $audit, private FeeCalculator $fees) {}
 
     public function index(Request $request): Response
     {
@@ -48,6 +52,69 @@ class BranchController extends AdminController
         }
 
         return to_route('branches.index')->with('success', "Branch {$lot->name} added.");
+    }
+
+    /**
+     * One branch in one place: today's numbers, its attendants and its rates.
+     * Kept to a fixed number of queries however many attendants or vehicle types it has.
+     */
+    public function show(Request $request, Lot $branch): Response
+    {
+        $this->authorizeLot($request, $branch);
+
+        // "Today" is the branch's own day, from midnight in its time zone.
+        $dayStart = now($branch->timezone)->startOfDay()->utc();
+        $longStayBefore = now()->subHours($branch->open_ticket_hours);
+
+        // All of today's figures in one round trip, each subselect on an indexed column.
+        $stats = DB::query()->selectRaw(
+            '(select count(*) from visits where lot_id = ? and status = ?) as inside,
+             (select count(*) from visits where lot_id = ? and status = ? and entry_at < ?) as long_stays,
+             (select count(*) from visits where lot_id = ? and entry_at >= ?) as entries,
+             (select count(*) from visits where lot_id = ? and status = ? and exit_at >= ?) as exits,
+             (select coalesce(sum(amount), 0) from payments where lot_id = ? and paid_at >= ? and method = ?) as cash,
+             (select coalesce(sum(amount), 0) from payments where lot_id = ? and paid_at >= ? and method <> ?) as upi',
+            [
+                $branch->id, VisitStatus::Inside->value,
+                $branch->id, VisitStatus::Inside->value, $longStayBefore,
+                $branch->id, $dayStart,
+                $branch->id, VisitStatus::Exited->value, $dayStart,
+                $branch->id, $dayStart, PaymentMethod::Cash->value,
+                $branch->id, $dayStart, PaymentMethod::Cash->value,
+            ],
+        )->first();
+
+        // Today's collection and "signed in now" come from subqueries in the same select.
+        $attendants = $branch->attendants()
+            ->select(['id', 'name', 'phone', 'active', 'lot_id'])
+            ->withSum(['payments as collected_today' => fn ($q) => $q->where('lot_id', $branch->id)->where('paid_at', '>=', $dayStart)], 'amount')
+            ->withExists(['attendantSessions as signed_in' => fn ($q) => $q->where('lot_id', $branch->id)->whereNull('logout_at')->where('login_at', '>=', now()->subDay())])
+            ->orderByDesc('active')->orderBy('name')
+            ->get();
+
+        $vehicleTypes = $branch->vehicleTypes()->with('currentRateRule')->get()->map(fn (VehicleType $t) => [
+            ...$t->only(['id', 'name', 'sort_order', 'active']),
+            'current_rate_rule' => $t->currentRateRule,
+            'preview' => $t->currentRateRule ? $this->fees->preview($t->currentRateRule) : [],
+        ]);
+
+        return Inertia::render('branches/show', [
+            'branch' => $branch->only(['id', 'name', 'address', 'capacity', 'timezone', 'token_prefix', 'open_ticket_hours', 'auto_print', 'upi_id', 'active']),
+            'stats' => [
+                'inside' => (int) $stats->inside,
+                'longStays' => (int) $stats->long_stays,
+                'entries' => (int) $stats->entries,
+                'exits' => (int) $stats->exits,
+                'cash' => (float) $stats->cash,
+                'upi' => (float) $stats->upi,
+            ],
+            'attendants' => $attendants->map(fn ($a) => [
+                ...$a->only(['id', 'name', 'phone', 'active']),
+                'collected_today' => (float) ($a->collected_today ?? 0),
+                'signed_in' => (bool) $a->signed_in,
+            ]),
+            'vehicleTypes' => $vehicleTypes,
+        ]);
     }
 
     public function edit(Request $request, Lot $branch): Response
