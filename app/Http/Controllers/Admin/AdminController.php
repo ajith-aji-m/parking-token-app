@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Lot;
+use App\Models\Organisation;
+use Illuminate\Http\Request;
+
+abstract class AdminController extends Controller
+{
+    protected function organisation(Request $request): Organisation
+    {
+        return $request->user()->organisation;
+    }
+
+    /** Every branch an admin touches must belong to their organisation. */
+    protected function authorizeLot(Request $request, Lot $lot): void
+    {
+        abort_unless($lot->organisation_id === $request->user()->organisation_id, 404);
+    }
+
+    protected function branchOptions(Request $request): array
+    {
+        return $this->organisation($request)->lots()->orderBy('name')->get(['id', 'name'])->all();
+    }
+}

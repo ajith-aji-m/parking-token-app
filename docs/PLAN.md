@@ -1,0 +1,138 @@
+# Build plan and progress
+
+This file drives the work. The `/next-task` Claude Code command reads it, takes the next task in order, marks it in progress, builds it, and marks it done. Update it by hand too whenever you finish something yourself.
+
+## How to read it
+
+- Status markers: `[ ]` not started · `[~]` in progress · `[x]` done · `[-]` dropped or moved
+- Modules run in order (M1, M2, ...). Inside a module, tasks run top to bottom.
+- A module can start only when every module in its **Depends on** line is done, or its remaining tasks are marked `[-]`.
+- Each task names what "done" means. A task is done only when its checks pass: `php artisan test`, `./vendor/bin/pint --test`, `npx tsc --noEmit`, `npm run build`.
+- When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
+- Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
+
+Current focus: **M2.3** Organisation settings page.
+
+---
+
+## M1 Foundation and auth
+Starts at: `bootstrap/app.php`, `app/Http/Middleware/EnsureUserIsAdmin.php`, `app/Http/Controllers/Auth/*`
+Depends on: none
+
+- [x] M1.1 Laravel 13 with Inertia + React + TypeScript starter, Postgres, Redis sessions/cache/queues (2026-12-30)
+- [x] M1.2 Roles (`admin`, `attendant`) and `active` flag on users; web login accepts active admins only (2026-12-30)
+- [x] M1.3 Sign-up creates the organisation and its admin (2026-12-30)
+- [x] M1.4 Teal + yellow + white theme, Parking Token logo and sidebar (2026-12-30)
+- [x] M1.5 Seeders with a demo business, two branches, attendants, rates and a day of visits (2026-12-30)
+
+## M2 Organisations and branches
+Starts at: `app/Http/Controllers/Admin/BranchController.php`, `resources/js/pages/branches/*`
+Depends on: M1
+
+- [x] M2.1 Branch list (search, paginated, inside-now and attendant counts), add and edit forms with validation (2026-12-30)
+- [x] M2.2 New branch gets Bike, Car, Auto and Heavy vehicle types; changes go to the audit log (2026-12-30)
+- [ ] M2.3 Organisation settings page: business name and phone. Done when the admin can edit them and a test covers it.
+- [ ] M2.4 Branch detail page: today's numbers, its attendants, its rates in one place. Done when it loads with at most 6 queries (assert in a test).
+
+## M3 Attendants
+Starts at: `app/Http/Controllers/Admin/AttendantController.php`, `resources/js/pages/attendants/*`
+Depends on: M2
+
+- [x] M3.1 Add, edit, move between branches, reset PIN, switch off with a confirm dialog and switch on (2026-12-30)
+- [x] M3.2 Branch filter and search by name or phone (2026-12-30)
+- [ ] M3.3 Attendant activity report: pick attendant, branch and date range; show vehicles entered and exited, cash and UPI collected, and login hours from `attendant_sessions`. Paginated, one aggregate query per figure.
+- [ ] M3.4 Block switching off an attendant who has an open shift unless the admin also ends the shift. Done when the dialog explains it and a test covers both paths.
+
+## M4 Vehicle types and rates
+Starts at: `app/Http/Controllers/Admin/RateController.php`, `app/Services/FeeCalculator.php`, `resources/js/pages/rates/index.tsx`
+Depends on: M2
+
+- [x] M4.1 Hourly and per-day rules with first period, per extra hour, daily cap and free minutes; old rules kept (2026-12-30)
+- [x] M4.2 Fee preview for sample stays on each rate (2026-12-30)
+- [x] M4.3 Add a vehicle type to a branch (2026-12-30)
+- [ ] M4.4 Rename, reorder and switch off a vehicle type (switched-off types vanish from the gate app, history stays).
+- [ ] M4.5 "Try a stay" box on the Rates page: type hours and minutes, see the fee from the server's `FeeCalculator`.
+- [ ] M4.6 Copy all rates from one branch to another.
+
+## M5 Visits (entries and exits)
+Starts at: `app/Services/VisitService.php`, `app/Models/Visit.php`
+Depends on: M3, M4
+
+- [x] M5.1 `VisitService`: entry, exit with fee and payment, forgotten-ticket close on re-entry, idempotent on UUID, tests (2026-12-30)
+- [ ] M5.2 Vehicles inside page: live list per branch with plate, type, time in, attendant and fee so far; long stays past `open_ticket_hours` highlighted. Paginated, uses the partial index.
+- [ ] M5.3 History page: search by plate (prefix match) or date range, filters for branch and status, paginated.
+- [ ] M5.4 Visit detail page: entry and exit times and attendants, fee, payments and the audit trail for that visit.
+- [ ] M5.5 Admin actions on a visit: correct the plate, close with no charge, cancel. Each writes to the audit log and needs a reason.
+- [ ] M5.6 "Calculate extra hours" helper: what an open ticket would cost up to now, shown only, no payment.
+
+## M6 Payments and shifts
+Starts at: `app/Models/Payment.php`, `app/Models/Shift.php`, new `app/Services/ShiftService.php`
+Depends on: M5
+
+- [ ] M6.1 `ShiftService`: start shift, end shift (computes cash expected and UPI total from payments), record cash handed over and the difference. Tests.
+- [ ] M6.2 Shift cash check page: list shifts by branch and date with expected, handed over and difference; admin marks a shift checked.
+- [ ] M6.3 Payments list with Cash / UPI filter and daily totals per branch.
+
+## M7 Realtime
+Starts at: `app/Events/LotActivity.php`, `routes/channels.php`, `resources/js/lib/echo.ts`
+Depends on: M5
+
+- [x] M7.1 Reverb + Echo, private `organisation.{id}` channel with auth, live Today dashboard, `parking:simulate` command (2026-12-30)
+- [ ] M7.2 Live updates on the Vehicles inside page (after M5.2).
+- [ ] M7.3 Show which attendants are online now (presence channel per branch, joined by the mobile app).
+- [ ] M7.4 Alert on the dashboard when a branch is near capacity or a ticket passes its long-stay limit.
+
+## M8 Mobile API and sync
+Starts at: new `routes/api.php`, `app/Http/Controllers/Api/*`
+Depends on: M5, M6
+
+- [ ] M8.1 Install Sanctum (`php artisan install:api`). Attendant login with phone + PIN + device id returns a token and opens an `attendant_sessions` row; logout closes it; switched-off attendants refused; rate limited.
+- [ ] M8.2 `GET /api/config`: branch, vehicle types, current rate rules, token prefix, UPI ID, auto-print.
+- [ ] M8.3 `POST /api/sync`: batch of entries, exits and payments with UUIDs, applied in order through `VisitService`; returns per-row results; server recalculates fees and flags mismatches. Idempotency tests.
+- [ ] M8.4 Lookup: open visit by plate or by visit UUID from the QR, scoped to the attendant's branch.
+- [ ] M8.5 Shift endpoints: start, end with cash count.
+- [ ] M8.6 Owner endpoints for the app's owner screens: today, vehicles inside, history, staff on/off.
+- [ ] M8.7 API documentation in `docs/API.md` with request and response examples.
+
+## M9 Reports and audit
+Starts at: new `app/Http/Controllers/Admin/ReportController.php`
+Depends on: M5, M6
+
+- [ ] M9.1 Daily and monthly totals per branch, by Cash and UPI.
+- [ ] M9.2 Busiest hours chart and long-stay vehicles.
+- [ ] M9.3 Export to Excel and PDF as a queued job, with a download link when ready.
+- [ ] M9.4 Audit log page: filter by user, action and date.
+
+## M10 Ticket QR and pay from slip
+Starts at: new public route `/t/{visit}` (signed URL)
+Depends on: M6, M8
+
+- [ ] M10.1 Public ticket page: time in, time so far, amount due now. Signed URL, no login.
+- [ ] M10.2 Pay by UPI through a payment gateway (pick provider first; check fees), webhook marks the visit paid.
+- [ ] M10.3 Exit scan shows Paid, or only the extra amount if the driver stayed longer.
+
+## M11 Android gate app
+Starts at: separate React Native project (Expo dev build)
+Depends on: M8
+
+- [ ] M11.1 Plate-read spike: camera + ML Kit, test 50 real plates, record accuracy.
+- [ ] M11.2 Sign in, entry scan with edit, token with QR, exit with fee and Cash / GPay.
+- [ ] M11.3 SQLite queue and background sync, print queue, per-phone token prefix.
+- [ ] M11.4 Owner screens for admins.
+
+## M12 Performance, CI and deploy
+Starts at: `.github/workflows/`, `docs/DEPLOY.md`
+Depends on: none (can run alongside)
+
+- [ ] M12.1 GitHub Actions: Postgres + Redis services, `composer install`, `npm ci`, tests, Pint, tsc, build on every push to `staging` and pull request to `main`.
+- [ ] M12.2 Query-count tests for the dashboard and every list page (fail on N+1).
+- [ ] M12.3 Cache branch options and rate rules per organisation in Redis, cleared on change.
+- [ ] M12.4 Deploy guide: Nginx, PHP-FPM, Supervisor for queue and Reverb, TLS for WebSockets, `php artisan optimize`.
+
+---
+
+## Progress log
+
+Newest first. `/next-task` adds one line per finished task.
+
+- 2026-12-30: Milestone 1 done: M1, M2.1–2.2, M3.1–3.2, M4.1–4.3, M5.1, M7.1. 57 tests pass.

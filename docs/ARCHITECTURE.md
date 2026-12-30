@@ -1,0 +1,150 @@
+# Architecture
+
+How the parking token backend and admin web app are built, and how the mobile gate app will fit in. For setup, see the [README](../README.md). For what to build next, see [PLAN.md](PLAN.md).
+
+## The system at a glance
+
+```
+ Android gate app (React Native, later)          Admin web app (this repo)
+ ┌──────────────────────────────┐                ┌──────────────────────────────┐
+ │ scan plate (ML Kit, offline) │                │ Inertia + React pages        │
+ │ SQLite queue, print queue    │                │ Today · Branches · Staff ·   │
+ │ token prefix per phone       │                │ Rates · (History, Reports)   │
+ └──────────────┬───────────────┘                └──────────────┬───────────────┘
+                │ HTTPS JSON, Sanctum token                     │ Inertia requests (session)
+                │ bulk sync of UUID rows                        │ + Echo WebSocket (Reverb)
+                ▼                                               ▼
+ ┌────────────────────────────────────────────────────────────────────────────────┐
+ │ Laravel 13                                                                     │
+ │  routes/api.php (M8)        routes/web.php            routes/channels.php      │
+ │  Api controllers            Admin controllers         private organisation.{id}│
+ │            └──────────────┬──────────┘                                         │
+ │                    Services: VisitService · FeeCalculator · AuditLogger        │
+ │                    Models (Eloquent) · Enums                                   │
+ │                    Events: LotActivity (ShouldBroadcast, after commit)         │
+ └───────┬───────────────────────────────┬─────────────────────────┬──────────────┘
+         ▼                               ▼                         ▼
+   PostgreSQL 16                  Redis (cache, sessions,     Reverb WebSocket server
+   (source of truth)              queues)  ── queue:work ──▶  (pushes to dashboards)
+```
+
+## Layers
+
+| Layer | Where | Rule |
+|---|---|---|
+| Routes | `routes/web.php`, `routes/channels.php`, later `routes/api.php` | Thin. Web routes sit behind `auth` + `admin` middleware. |
+| Controllers | `app/Http/Controllers/Admin/*`, later `Api/*` | Validate, scope to the admin's organisation, call a service, return an Inertia page or JSON. No fee maths here. |
+| Services | `app/Services` | All business rules. Shared by the web app, the API and console commands. |
+| Models | `app/Models` | Relations, casts, small query scopes. No business rules. |
+| Enums | `app/Enums` | `Role`, `VisitStatus`, `PaymentMethod`, `RuleType`. Stored as strings. |
+| Events | `app/Events` | `LotActivity` is queued and broadcast after the database commit. |
+| Frontend | `resources/js` | One React page per Inertia component in `pages/`; shared UI in `components/`. |
+
+### Services
+
+- **FeeCalculator**: pure maths, no database. Hourly rules (first period fee, per started extra hour, optional daily cap per 24 h block, free minutes) and per-day rules. The mobile app will mirror this logic so it can price an exit offline; the server re-checks on sync.
+- **VisitService**: the gate rules. `recordEntry` (normalises the plate, closes a forgotten open ticket for the same plate with no charge, issues a token if the phone didn't send one), `recordExit` (locks the row, prices it with the rule valid at time in, records the payment against the open shift), `closeNoExit`. Every write is idempotent on the phone-made UUID, so a retried sync never makes duplicates.
+- **AuditLogger**: one row per change, with who, what field, old and new value.
+
+## Modules
+
+Each module is a vertical slice: migration, model, service, controller, page and tests. The order and status live in [PLAN.md](PLAN.md).
+
+| # | Module | Entry point | Depends on |
+|---|---|---|---|
+| M1 | Foundation and auth | `bootstrap/app.php`, `EnsureUserIsAdmin`, `RegisteredUserController` | none |
+| M2 | Organisations and branches | `BranchController`, `pages/branches/*` | M1 |
+| M3 | Attendants | `AttendantController`, `pages/attendants/*` | M2 |
+| M4 | Vehicle types and rates | `RateController`, `FeeCalculator`, `pages/rates/index.tsx` | M2 |
+| M5 | Visits (entries and exits) | `VisitService`, `Visit` | M3, M4 |
+| M6 | Payments and shifts | `Payment`, `Shift`, shift service | M5 |
+| M7 | Realtime | `LotActivity`, `routes/channels.php`, `resources/js/lib/echo.ts` | M5 |
+| M8 | Mobile API and sync | `routes/api.php`, Sanctum | M5, M6 |
+| M9 | Reports and audit | report queries, queued exports | M5, M6 |
+| M10 | Ticket QR and pay from slip | public ticket page, payment gateway | M6, M8 |
+| M11 | Android gate app | separate React Native project | M8 |
+| M12 | Performance, CI and deploy | GitHub Actions, Supervisor, caching | all |
+
+## Data model
+
+Ten tables. Money is `decimal(10,2)` in rupees. Times are stored in UTC (`timestamptz` for gate times) and shown in the branch's time zone (default `Asia/Kolkata`).
+
+```
+organisations 1─* lots (branches) 1─* vehicle_types 1─* rate_rules
+      │                │
+      └─* users ───────┘ (attendant.lot_id = their branch; admin has lot_id null)
+                       │
+                lots 1─* visits (uuid) 1─* payments (uuid)
+                lots 1─* shifts 1─* payments
+                users 1─* attendant_sessions
+organisations 1─* audit_logs
+```
+
+| Table | Purpose and key points |
+|---|---|
+| `organisations` | The admin's business. Every query in the admin app is scoped to the signed-in admin's `organisation_id`. |
+| `lots` | One branch / parking spot: capacity, time zone, `token_prefix`, `open_ticket_hours`, `auto_print`, `upi_id`, `active`. |
+| `users` | Admins (email + password, web) and attendants (phone + 4-digit PIN hash, mobile). `role`, `active`, `lot_id`. |
+| `attendant_sessions` | One row per mobile login and logout, for duty hours. |
+| `vehicle_types` | Per branch, ordered: Bike, Car, Auto, Heavy plus any the admin adds. |
+| `rate_rules` | Never edited in place. A new rule gets `valid_from = now()`; a visit is priced by the newest rule with `valid_from <= entry_at`. |
+| `visits` | UUID made on the phone. `plate` (confirmed) and `plate_raw` (what the reader saw), token, who and when for entry and exit, `minutes`, `fee`, `status` (`inside`, `exited`, `closed_no_exit`, `cancelled`), close fields, `synced_at`. |
+| `payments` | UUID. Separate from visits so part payments and refunds work later. `method`: `cash`, `upi`, `online`. Linked to the attendant's open shift. |
+| `shifts` | Shift cash check: `cash_expected` (sum of cash payments), `cash_handed_over`, `upi_total`, `difference`, who checked it. |
+| `audit_logs` | Every plate edit, close, fee change and admin change. |
+
+### Indexes on hot paths
+
+- `visits (lot_id, plate) WHERE status = 'inside'`: a Postgres partial index for the open-ticket check and the live "vehicles inside" list. It stays small because only cars inside are in it.
+- `visits (lot_id, status)`, `(lot_id, plate)`, `(lot_id, entry_at)`, `(entry_user_id, entry_at)`, `(exit_user_id, exit_at)`, unique `(lot_id, token_no)`.
+- `payments (lot_id, paid_at)`, `(user_id, paid_at)`, `(shift_id)`, `(visit_id)`.
+- `shifts (lot_id, user_id, started_at)`, `attendant_sessions (lot_id, user_id, login_at)`, `rate_rules (lot_id, vehicle_type_id, valid_from)`.
+
+## Speed rules
+
+The goal is that nothing is slow anywhere, at the gate or on the dashboard.
+
+1. **No N+1 queries.** Lists use `with()` and `withCount()`; the dashboard is a handful of aggregate queries on indexed columns.
+2. **Paginate every list** (15 to 20 rows) and select only the columns the page needs.
+3. **Partial reloads.** When a live event arrives, the dashboard asks Inertia for only `stats`, `byAttendant` and `recent`, debounced to 400 ms so a rush at the gate becomes one request.
+4. **Queue anything slow.** Broadcasts are queued (`ShouldBroadcast`) and sent after the commit (`ShouldDispatchAfterCommit`). Exports and SMS will be queued too.
+5. **Redis** for sessions, cache and queues. Cache config, routes and events in production with `php artisan optimize`.
+6. **Code-split frontend.** Each page is its own chunk; the WebSocket client loads only on pages that use it.
+7. **Idempotent writes.** UUIDs from the phone mean the API can retry without locking or duplicate checks across tables.
+
+## Realtime flow
+
+```
+VisitService::recordEntry / recordExit / closeNoExit
+   └─ event(LotActivity)         (after DB commit, pushed to the Redis queue)
+        └─ queue:work            (broadcasts to Reverb)
+             └─ Reverb           (private channel organisation.{id}, event "lot.activity")
+                  └─ Echo in pages/dashboard.tsx
+                       └─ router.reload({ only: [...] })   (one debounced partial reload)
+```
+
+Channel auth is in `routes/channels.php`: only an active admin of that organisation can join. Attendants and other businesses get a 403.
+
+## Security and access
+
+- The admin web app is behind `auth` + `admin` middleware. Attendants and switched-off admins are signed out and sent to the login page.
+- Login only accepts `role = admin` and `active = true`.
+- Every controller scopes reads and writes to the admin's organisation; a branch or attendant from another organisation returns 404.
+- PINs and passwords are hashed. Attendant PINs never leave the server.
+- Admin changes to branches, attendants and rates are written to `audit_logs`.
+
+## Mobile API and offline sync (M8, planned)
+
+- **Auth**: `POST /api/login` with phone + PIN + device id returns a Sanctum token and opens an `attendant_sessions` row; switched-off attendants are refused. `POST /api/logout` closes it.
+- **Config**: `GET /api/config` returns the attendant's branch, vehicle types, current rate rules and token prefix, so the phone can work and price exits offline.
+- **Sync**: `POST /api/sync` takes a batch of entries, exits and payments with phone-made UUIDs in the order they happened. Each row goes through `VisitService`, so retries are safe and the server recalculates every fee and flags mismatches.
+- **Lookup**: find an open visit by plate or by the QR's visit UUID, for exits at another gate.
+- **Shifts**: start and end a shift; ending returns the cash the attendant should hand over.
+- Rate limits per device, and every API route checks that the attendant's branch matches the visit's branch.
+
+## Frontend
+
+- Inertia 2 + React 19 + TypeScript, Tailwind 4 and shadcn/ui components in `resources/js/components/ui`.
+- Palette: teal sidebar and header (`--brand-teal`), yellow primary buttons with dark text (`--primary` / `--brand-yellow`), white and light grey-green surfaces, and a deep teal dark mode. Colours are CSS variables in `resources/css/app.css`.
+- Shared pieces: `AdminPage` (layout, title, flash message), `PageHeader`, `BranchPicker`, `Pagination`, `FormField`.
+- Routes are called by name with Ziggy's `route()` helper.

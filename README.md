@@ -1,5 +1,193 @@
-# Parking Token App
+# Parking Token App: backend and admin web app
 
-Laravel backend and admin web app for the parking token system.
+Replaces the parking notebook with a phone. Attendants scan a plate and issue a token at entry, the app works out the fee at exit, and the admin sees every branch, attendant and rupee from one dashboard.
 
-Day-to-day work happens on the `staging` branch. `main` is the stable branch and is only updated by merging `staging` on purpose. See `staging` for the code, setup guide, architecture and build plan.
+This repo holds the **Laravel backend and the admin web app**. The Android gate app (React Native) comes later and will talk to the same backend through an API.
+
+| Part | Choice |
+|---|---|
+| Backend | Laravel 13, PHP 8.3+ |
+| Admin web app | Inertia.js 2 + React 19 + TypeScript, Tailwind CSS 4, shadcn/ui |
+| Database | PostgreSQL 16 |
+| Cache, sessions, queues | Redis (phpredis) |
+| Realtime | Laravel Reverb (WebSockets) + Laravel Echo |
+| Tests | PHPUnit against a real Postgres test database |
+
+More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it is built) and [docs/PLAN.md](docs/PLAN.md) (the module-by-module build plan with progress).
+
+## Branches
+
+- `main`: stable. Only merged into on purpose.
+- `staging`: all day-to-day work happens here.
+
+## What works today
+
+- Admin sign-up creates the business (organisation) and its admin. Only active admins can sign in to the web app; attendants are blocked from it.
+- **Branches**: add, edit, open/close each parking spot with capacity, token prefix, long-stay alert hours, auto-print and UPI ID. New branches get Bike, Car, Auto and Heavy vehicle types.
+- **Attendants**: add with name, 10-digit mobile and 4-digit PIN, assign or move to a branch, reset PIN, switch off (with a confirm step) and on.
+- **Rates**: per branch and vehicle type, hourly (first period, per extra hour, daily cap, free minutes) or a fixed fee per day. Saving keeps the old rule, so cars already inside keep their rate. Each rate shows a fee preview.
+- **Today dashboard**: vehicles inside, entries today, cash and GPay/UPI today, collection by attendant and latest entries, filterable by branch, updating live over Reverb.
+- Full data model for the next modules: visits (entries and exits), payments, shifts, attendant sessions and the audit log.
+- Gate logic in `App\Services\VisitService`: entry, exit with fee and payment, forgotten-ticket close on re-entry, idempotent on the phone's UUID.
+- Every admin change (branch, attendant, rate) is written to the audit log.
+
+## Requirements
+
+- PHP 8.3+ with `pdo_pgsql`, `redis` (phpredis) and `pcntl` extensions
+- Composer 2
+- Node 20+ and npm
+- PostgreSQL 14+ (16 recommended)
+- Redis 6+
+
+## Setup
+
+```bash
+git clone git@github.com:ajith-aji-m/parking-token-app.git
+cd parking-token-app
+git checkout staging
+
+composer install
+npm install
+
+cp .env.example .env
+php artisan key:generate
+```
+
+### 1. PostgreSQL
+
+Create a user and two databases, one for the app and one for tests:
+
+```bash
+sudo -u postgres psql -c "CREATE USER parking WITH PASSWORD 'secret' CREATEDB;"
+sudo -u postgres psql -c "CREATE DATABASE parking OWNER parking;"
+sudo -u postgres psql -c "CREATE DATABASE parking_test OWNER parking;"
+```
+
+The matching `.env` lines (already in `.env.example`):
+
+```dotenv
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=parking
+DB_USERNAME=parking
+DB_PASSWORD=secret
+```
+
+### 2. Redis
+
+Start Redis (`redis-server`, `brew services start redis` or your system service). Sessions, cache and queues all use it:
+
+```dotenv
+SESSION_DRIVER=redis
+CACHE_STORE=redis
+QUEUE_CONNECTION=redis
+REDIS_CLIENT=phpredis
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+```
+
+No phpredis extension? Run `composer require predis/predis` and set `REDIS_CLIENT=predis`.
+
+### 3. Reverb (WebSockets)
+
+```dotenv
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=parking
+REVERB_APP_KEY=parking-key
+REVERB_APP_SECRET=parking-secret
+REVERB_HOST=localhost
+REVERB_PORT=8080
+REVERB_SCHEME=http
+
+VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"
+VITE_REVERB_HOST="${REVERB_HOST}"
+VITE_REVERB_PORT="${REVERB_PORT}"
+VITE_REVERB_SCHEME="${REVERB_SCHEME}"
+```
+
+Use your own random key and secret outside local development. The `VITE_` values are baked into the frontend build, so rebuild after changing them.
+
+### 4. Database tables and demo data
+
+```bash
+php artisan migrate --seed
+```
+
+The seeder creates a demo business with two branches, three attendants, rates for every vehicle type and a day of entries, exits and payments.
+
+- Admin login: `admin@example.com` / `password`
+- Attendant PIN (for the mobile app later): `1234`
+
+Use `php artisan migrate:fresh --seed` to start over.
+
+## Running it
+
+Four processes. In development, run each in its own terminal:
+
+```bash
+php artisan serve                 # web app on http://localhost:8000
+npm run dev                       # Vite dev server with hot reload
+php artisan reverb:start          # WebSocket server on :8080
+php artisan queue:work redis      # sends broadcasts and other queued jobs
+```
+
+Or all at once with `composer dev` (see `composer.json`).
+
+Broadcast events are queued, so **the dashboard only updates live while the queue worker and Reverb are running**.
+
+### See the live dashboard move
+
+With all four processes running and the dashboard open in a browser:
+
+```bash
+php artisan parking:simulate --count=10 --delay=2
+```
+
+It plays entries and exits through the real `VisitService`. The "Live" dot turns green when the dashboard is connected, and the numbers change as events arrive.
+
+## Tests and checks
+
+```bash
+php artisan test          # PHPUnit, uses the parking_test Postgres database (see phpunit.xml)
+./vendor/bin/pint         # PHP code style
+npx tsc --noEmit          # TypeScript
+npm run lint              # ESLint
+npm run build             # production frontend build
+```
+
+## Production notes
+
+- `npm run build`, then `php artisan optimize` (config, route, event and view caches).
+- Run `php artisan reverb:start` and `php artisan queue:work redis --tries=3` under Supervisor or systemd, and restart both on deploy (`php artisan queue:restart`, `php artisan reverb:restart`).
+- Put Reverb behind Nginx with TLS and set `REVERB_SCHEME=https`, `REVERB_PORT=443`.
+- Keep Postgres and Redis on the same private network as the app.
+
+## Project layout
+
+```
+app/
+  Enums/                  Role, VisitStatus, PaymentMethod, RuleType
+  Events/LotActivity.php  realtime gate event (Reverb)
+  Http/Controllers/Admin/ Dashboard, Branch, Attendant, Rate
+  Http/Middleware/        EnsureUserIsAdmin
+  Models/                 Organisation, Lot (branch), User, VehicleType, RateRule,
+                          Visit, Payment, Shift, AttendantSession, AuditLog
+  Services/               FeeCalculator, VisitService, AuditLogger
+database/migrations/      full data model
+resources/js/pages/       dashboard, branches/*, attendants/*, rates/*
+routes/web.php            admin routes, routes/channels.php for Reverb
+docs/                     ARCHITECTURE.md, PLAN.md
+.claude/commands/         Claude Code slash commands (/next-task)
+```
+
+## Working with Claude Code
+
+The build plan in `docs/PLAN.md` is split into modules with ordered tasks. In Claude Code, run:
+
+```
+/next-task          # pick up the next task in the plan, build it, mark it done
+/next-task M8.2     # run one specific task
+```
+
+The command marks the task in progress, builds it, runs the checks, marks it done with a note, and commits to `staging`. See `.claude/commands/next-task.md`.

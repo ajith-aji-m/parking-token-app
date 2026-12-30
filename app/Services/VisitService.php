@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\PaymentMethod;
+use App\Enums\VisitStatus;
+use App\Events\LotActivity;
+use App\Models\Lot;
+use App\Models\Payment;
+use App\Models\RateRule;
+use App\Models\User;
+use App\Models\Visit;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Gate logic shared by the mobile sync API (next module) and the demo command.
+ * Every write is idempotent on the phone-made UUID so retries are safe.
+ */
+class VisitService
+{
+    public function __construct(private FeeCalculator $fees) {}
+
+    /** Open ticket for the same plate at this lot, if any (forgotten exit). */
+    public function openTicket(Lot $lot, string $plate): ?Visit
+    {
+        return $lot->visits()->inside()->where('plate', $this->normalisePlate($plate))->latest('entry_at')->first();
+    }
+
+    public function recordEntry(Lot $lot, User $attendant, array $data): Visit
+    {
+        return DB::transaction(function () use ($lot, $attendant, $data) {
+            if (! empty($data['id']) && $existing = Visit::find($data['id'])) {
+                return $existing; // already synced
+            }
+
+            $plate = $this->normalisePlate($data['plate']);
+            $entryAt = Carbon::parse($data['entry_at'] ?? now());
+
+            if ($old = $this->openTicket($lot, $plate)) {
+                $this->closeNoExit($old, $attendant, 're-entry');
+            }
+
+            $visit = $lot->visits()->create([
+                'id' => $data['id'] ?? null,
+                'plate' => $plate,
+                'plate_raw' => $data['plate_raw'] ?? null,
+                'vehicle_type_id' => $data['vehicle_type_id'],
+                'token_no' => $data['token_no'] ?? $this->nextToken($lot, $entryAt),
+                'device_id' => $data['device_id'] ?? null,
+                'entry_at' => $entryAt,
+                'entry_user_id' => $attendant->id,
+                'status' => VisitStatus::Inside,
+                'synced_at' => now(),
+            ]);
+
+            event(LotActivity::fromVisit($visit, 'entry'));
+
+            return $visit;
+        });
+    }
+
+    public function recordExit(Visit $visit, User $attendant, PaymentMethod $method, ?Carbon $exitAt = null, ?string $paymentId = null): Visit
+    {
+        return DB::transaction(function () use ($visit, $attendant, $method, $exitAt, $paymentId) {
+            $visit = Visit::whereKey($visit->id)->lockForUpdate()->firstOrFail();
+            if ($visit->status !== VisitStatus::Inside) {
+                return $visit;
+            }
+
+            $exitAt ??= now();
+            $minutes = (int) max(0, $visit->entry_at->diffInMinutes($exitAt));
+            $rule = $this->ruleFor($visit);
+            $fee = $rule ? $this->fees->calculate($rule, $minutes) : 0.0;
+
+            $visit->update([
+                'exit_at' => $exitAt,
+                'exit_user_id' => $attendant->id,
+                'minutes' => $minutes,
+                'fee' => $fee,
+                'status' => VisitStatus::Exited,
+            ]);
+
+            if ($fee > 0) {
+                Payment::create([
+                    'id' => $paymentId,
+                    'visit_id' => $visit->id,
+                    'lot_id' => $visit->lot_id,
+                    'shift_id' => $attendant->lot?->shifts()->where('user_id', $attendant->id)->whereNull('ended_at')->value('id'),
+                    'amount' => $fee,
+                    'method' => $method,
+                    'user_id' => $attendant->id,
+                    'paid_at' => $exitAt,
+                ]);
+            }
+
+            event(LotActivity::fromVisit($visit, 'exit', $fee, $method->value));
+
+            return $visit;
+        });
+    }
+
+    /** Close a forgotten ticket with no charge. */
+    public function closeNoExit(Visit $visit, User $by, string $reason): void
+    {
+        $visit->update([
+            'status' => VisitStatus::ClosedNoExit,
+            'closed_at' => now(),
+            'closed_by_user_id' => $by->id,
+            'close_reason' => $reason,
+        ]);
+
+        app(AuditLogger::class)->log($by, 'visit.closed_no_exit', $visit, 'status', 'inside', 'closed_no_exit', $visit->id);
+        event(LotActivity::fromVisit($visit, 'closed'));
+    }
+
+    public function ruleFor(Visit $visit): ?RateRule
+    {
+        return RateRule::where('lot_id', $visit->lot_id)
+            ->where('vehicle_type_id', $visit->vehicle_type_id)
+            ->where('valid_from', '<=', $visit->entry_at)
+            ->orderByDesc('valid_from')->orderByDesc('id')
+            ->first();
+    }
+
+    public function normalisePlate(string $plate): string
+    {
+        return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $plate));
+    }
+
+    /** Server-made token for entries that arrive without one (phones send their own). */
+    private function nextToken(Lot $lot, Carbon $entryAt): string
+    {
+        $prefix = sprintf('%s-%s-', $lot->token_prefix, $entryAt->format('md'));
+        $count = $lot->visits()->where('token_no', 'like', $prefix.'%')->count() + 1;
+
+        return $prefix.sprintf('%04d', $count);
+    }
+}
