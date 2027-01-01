@@ -14,13 +14,18 @@ use App\Http\Controllers\Admin\VehicleTypeController;
 use App\Http\Controllers\Admin\VisitController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TicketPaymentController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/', fn () => auth()->check() ? to_route('dashboard') : Inertia::render('welcome'))->name('home');
 
-// The attendants' page. It signs in and works through the gate API.
-Route::get('gate', fn () => Inertia::render('gate'))->name('gate');
+// The attendants' page. It signs in and works through the gate API. The headers let its
+// plate scanner use more than one processor core.
+Route::get('gate', fn (Request $request) => Inertia::render('gate')->toResponse($request)->withHeaders([
+    'Cross-Origin-Opener-Policy' => 'same-origin',
+    'Cross-Origin-Embedder-Policy' => 'credentialless',
+]))->name('gate');
 
 // The QR on a ticket opens this, without signing in.
 Route::get('t/{visit}', TicketController::class)->name('ticket')->whereUuid('visit')->middleware('throttle:ticket');

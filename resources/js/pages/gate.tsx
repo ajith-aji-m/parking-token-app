@@ -30,6 +30,7 @@ import {
     type Shift,
     type Ticket,
 } from '@/lib/gate';
+import { preparePlates } from '@/lib/plate';
 import { cn } from '@/lib/utils';
 import { Head } from '@inertiajs/react';
 import { ChevronLeft, Moon, Sun, SunMoon } from 'lucide-react';
@@ -240,6 +241,11 @@ export default function Gate() {
             clearInterval(timer);
         };
     }, [working, screen, unsent, onError]);
+
+    // So the first scan doesn't have to wait for the download.
+    useEffect(() => {
+        if (working) preparePlates().catch(() => null);
+    }, [working]);
 
     // Long enough to read; a message about money to give back stays until it is closed.
     useEffect(() => {

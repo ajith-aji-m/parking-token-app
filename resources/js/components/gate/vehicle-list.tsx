@@ -6,7 +6,7 @@ import { findById, GateError, searchInside, type InsideVisit, type Ticket } from
 import { cn } from '@/lib/utils';
 import { useEffect, useState } from 'react';
 
-type Detector = { detect: (source: HTMLCanvasElement) => Promise<{ rawValue: string }[]> };
+type Detector = { detect: (source: ImageBitmap) => Promise<{ rawValue: string }[]> };
 // Built in to Chrome on Android. Other browsers search by plate or token.
 const QrReader = (window as { BarcodeDetector?: new (options: { formats: string[] }) => Detector }).BarcodeDetector;
 
@@ -24,6 +24,7 @@ export function VehicleList({
     const [rows, setRows] = useState<InsideVisit[] | null>(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
+    const [camera, setCamera] = useState(false);
     const [qr] = useState(() => (QrReader ? new QrReader({ formats: ['qr_code'] }) : null));
 
     useEffect(() => {
@@ -57,18 +58,19 @@ export function VehicleList({
         }
     };
 
-    const scan = async (picture: HTMLCanvasElement) => {
+    const scan = async (picture: ImageBitmap) => {
         const [code] = await qr!.detect(picture);
-        if (!code) return false;
+        picture.close();
+        if (!code) return { done: false };
         const id = code.rawValue.match(/\/t\/([0-9a-f-]{36})(?:\?|$)/i)?.[1];
         if (id) await open(id);
         else setError('This QR is not a parking ticket.');
-        return true;
+        return { done: true };
     };
 
     return (
         <div className="space-y-3">
-            {qr && <CameraBox label="Tap to scan the ticket QR" hint="Hold the QR inside the corners" onFrame={scan} />}
+            {qr && <CameraBox on={camera} setOn={setCamera} label="Tap to scan the ticket QR" hint="Point at the QR" onFrame={scan} />}
             <label htmlFor="search" className="block text-sm font-semibold">
                 {qr ? 'Or search by plate or token' : 'Search by plate or token'}
             </label>

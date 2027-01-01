@@ -98,9 +98,9 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                 </div>
                 <div className="text-muted-foreground text-center text-sm">
                     Work at the gate?{' '}
-                    <TextLink href={route('gate')} tabIndex={6}>
+                    <a href={route('gate')} tabIndex={6} className="underline underline-offset-4">
                         Attendant sign in
-                    </TextLink>
+                    </a>
                 </div>
             </form>
 

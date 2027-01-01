@@ -4,9 +4,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatTime } from '@/lib/format';
 import { findByPlate, GateError, gateTime, keepTicket, nextToken, save, ticketLink, type GateConfig, type Issued, type Ticket } from '@/lib/gate';
-import { plateScanner } from '@/lib/plate';
+import { plateScanner, preparePlates } from '@/lib/plate';
 import { cn } from '@/lib/utils';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 /** Scan or type the plate, choose the vehicle and let it in. */
 export function VehicleIn({
@@ -22,26 +22,40 @@ export function VehicleIn({
 }) {
     const { branch, vehicle_types: types } = config;
     const [plate, setPlate] = useState('');
-    const [scanned, setScanned] = useState(false);
+    const [photo, setPhoto] = useState(''); // of the scanned plate, kept only in this page
+    const [camera, setCamera] = useState(true);
+    const [ready, setReady] = useState(0);
+    const [seen, setSeen] = useState(false);
     const [typeId, setTypeId] = useState<number | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [inside, setInside] = useState<Ticket | null>(null);
     const scanner = useRef(plateScanner());
 
-    const change = (value: string, fromCamera = false) => {
+    const change = (value: string) => {
         setPlate(value.toUpperCase());
-        setScanned(fromCamera);
         setInside(null);
         setError('');
     };
 
-    const scan = async (picture: HTMLCanvasElement) => {
-        const read = await scanner.current(picture);
-        if (!read) return false;
+    useEffect(() => {
+        let gone = false;
+        preparePlates((part) => !gone && setReady(part)).catch(() => null); // the camera box says so if it fails
+        return () => {
+            gone = true;
+        };
+    }, []);
+
+    useEffect(() => () => URL.revokeObjectURL(photo), [photo]);
+
+    const scan = async (picture: ImageBitmap) => {
+        const { box, plate, photo } = await scanner.current(picture);
+        setSeen(box !== null);
+        if (!plate) return { done: false, box };
         scanner.current = plateScanner();
-        change(read, true);
-        return true;
+        change(plate);
+        setPhoto(URL.createObjectURL(photo!));
+        return { done: true, box };
     };
 
     const submit = async (e: FormEvent | null, anyway = false) => {
@@ -85,15 +99,28 @@ export function VehicleIn({
 
     return (
         <form onSubmit={submit} className="space-y-4">
-            <CameraBox label="Tap to scan the plate" hint="Hold the plate inside the corners" onFrame={scan} />
+            <CameraBox
+                on={camera}
+                setOn={(on) => {
+                    if (on) setPhoto('');
+                    setCamera(on);
+                }}
+                label={plate ? 'Scan again' : 'Tap to scan the plate'}
+                hint={
+                    ready < 1 ? `Getting the scanner ready… ${Math.round(ready * 100)}%` : seen ? 'Reading… hold still' : 'Point at the number plate'
+                }
+                onFrame={scan}
+            />
 
             <div className="space-y-2">
                 <label htmlFor="plate-in" className="text-sm font-semibold">
-                    {scanned ? 'Number plate · check it and fix any letter' : 'Number plate'}
+                    {photo ? 'Number plate · compare with the photo' : 'Number plate'}
                 </label>
+                {photo && <img src={photo} alt="The scanned number plate" className="mx-auto h-16 max-w-full rounded-lg object-contain" />}
                 <Input
                     id="plate-in"
                     value={plate}
+                    onFocus={() => setCamera(false)}
                     onChange={(e) => change(e.target.value)}
                     maxLength={20}
                     autoComplete="off"

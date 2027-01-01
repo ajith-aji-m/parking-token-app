@@ -116,6 +116,7 @@ Starts at: separate React Native project (Expo dev build)
 Depends on: M8
 
 - [x] M11.0 The gate in a phone browser, before the Android app, in the prototype's design. (2027-01-01: `/gate`: sign in, shift, entry with a plate scan read on the phone, token with QR and SMS, exit by QR or search with cash or UPI, unsent rows kept offline; `GET /api/home` and `/api/visits/inside`, 3 tests. The scanner was tried only on drawn plates; finding a vehicle to let out needs a connection)
+- [x] M11.0a Faster plate scan in the browser: find the plate anywhere in the picture, also from a distance. (2027-01-01: a plate finder and PP-OCR replace Tesseract. On 17 readable plates in public photos of Indian vehicles: 14 read correctly, Tesseract 5. A new entry opens the camera, and the plate's photo is shown beside the number. Not yet timed on a real phone)
 - [ ] M11.1 Plate-read spike: camera + ML Kit, test 50 real plates, record accuracy.
 - [ ] M11.2 Sign in, entry scan with edit, token with QR, exit with fee and Cash / GPay.
 - [ ] M11.3 SQLite queue and background sync, print queue, per-phone token prefix.
@@ -136,6 +137,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M11.0a Plate scan from a distance. 219 tests pass.
 - 2027-01-01: M11.0 Attendant page in the browser with a plate scanner. 219 tests pass.
 - 2027-01-01: M10.3 Exit after an online payment. M10 done. 216 tests pass.
 - 2027-01-01: M10.2 Pay from the ticket page with Razorpay. 212 tests pass.
