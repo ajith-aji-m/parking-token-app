@@ -37,6 +37,7 @@ class PasswordController extends Controller
         $request->user()->update([
             'password' => Hash::make($validated['password']),
         ]);
+        $request->user()->tokens()->delete(); // signs the owner app out
 
         return back();
     }

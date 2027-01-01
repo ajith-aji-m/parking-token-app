@@ -11,6 +11,37 @@ use Illuminate\Support\Collection;
 /** Past and open visits, newest entry first. */
 class VisitHistory
 {
+    public function __construct(private VisitService $visits) {}
+
+    /**
+     * Search with the filters as typed. Dates are whole days in the given time zone and
+     * the end day is included. Without a plate or dates it covers the last 7 days; a
+     * plate alone looks through all dates.
+     *
+     * @param  Collection<int, int>  $lotIds
+     * @param  array{plate?: string|null, status?: string|null, from?: string|null, to?: string|null}  $filters
+     * @return array{visits: LengthAwarePaginator, plate: string|null, from: string|null, recentOnly: bool}
+     */
+    public function filter(Collection $lotIds, string $timezone, array $filters): array
+    {
+        $plate = $this->visits->normalisePlate($filters['plate'] ?? '') ?: null;
+        $day = fn (string $date) => Carbon::createFromFormat('Y-m-d', $date, $timezone)->startOfDay();
+        $from = isset($filters['from']) ? $day($filters['from']) : null;
+        $to = isset($filters['to']) ? $day($filters['to'])->addDay() : null;
+        $recentOnly = ! $plate && ! $from && ! $to;
+        if (! $plate && ! $from) {
+            $from = ($to ?? now($timezone)->startOfDay()->addDay())->copy()->subDays(7);
+        }
+
+        return [
+            'visits' => $this->search($lotIds, $plate, $from, $to, VisitStatus::tryFrom($filters['status'] ?? '')),
+            'plate' => $plate,
+            // The start filled in here is shown, so the list never hides a limit.
+            'from' => $recentOnly ? null : $from?->format('Y-m-d'),
+            'recentOnly' => $recentOnly,
+        ];
+    }
+
     /**
      * @param  Collection<int, int>  $lotIds
      * @param  string|null  $plate  normalised start of a plate

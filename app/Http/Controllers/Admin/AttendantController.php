@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Enums\PaymentMethod;
 use App\Enums\Role;
 use App\Models\User;
 use App\Services\AttendantAccess;
@@ -19,26 +18,16 @@ class AttendantController extends AdminController
 {
     public function __construct(private AuditLogger $audit) {}
 
-    public function index(Request $request): Response
+    public function index(Request $request, AttendantService $attendants): Response
     {
         $branchId = $request->integer('branch') ?: null;
 
-        $attendants = User::attendants()
-            ->where('organisation_id', $request->user()->organisation_id)
-            ->with([
-                'lot:id,name',
-                'openShift' => fn ($q) => $q->select('id', 'user_id', 'started_at')
-                    ->withSum(['payments as cash_so_far' => fn ($p) => $p->where('method', PaymentMethod::Cash->value)], 'amount'),
-            ])
-            ->when($branchId, fn ($q) => $q->where('lot_id', $branchId))
-            ->when($request->string('search')->toString(), fn ($q, $s) => $q->where(fn ($w) => $w->where('name', 'ilike', "%{$s}%")->orWhere('phone', 'like', "%{$s}%")))
-            ->orderByDesc('active')->orderBy('name')
-            ->paginate(20, ['id', 'name', 'phone', 'active', 'lot_id'])->withQueryString();
+        $search = $request->string('search')->toString();
 
         return Inertia::render('attendants/index', [
-            'attendants' => $attendants,
+            'attendants' => $attendants->list($request->user()->organisation_id, $branchId, $search),
             'branches' => $this->branchOptions($request),
-            'filters' => ['branch' => $branchId, 'search' => $request->string('search')->toString()],
+            'filters' => ['branch' => $branchId, 'search' => $search],
         ]);
     }
 

@@ -32,7 +32,7 @@ How the parking token backend and admin web app are built, and how the mobile ga
 
 | Layer | Where | Rule |
 |---|---|---|
-| Routes | `routes/web.php`, `routes/channels.php`, `routes/api.php` | Thin. Web routes sit behind `auth` + `admin` middleware, gate routes behind `auth:sanctum` + `attendant`. |
+| Routes | `routes/web.php`, `routes/channels.php`, `routes/api.php` | Thin. Web routes sit behind `auth` + `admin` middleware, gate routes behind `auth:sanctum` + `attendant`, owner routes behind `auth:sanctum` + `owner`. |
 | Controllers | `app/Http/Controllers/Admin/*`, `Api/*` | Validate, scope to the admin's organisation, call a service, return an Inertia page or JSON. No fee maths here. |
 | Services | `app/Services` | All business rules. Shared by the web app, the API and console commands. |
 | Models | `app/Models` | Relations, casts, small query scopes. No business rules. |
@@ -52,6 +52,7 @@ How the parking token backend and admin web app are built, and how the mobile ga
 - **TodaySummary**: the figures on Today. The day starts at midnight in each branch's own time zone.
 - **BranchAlerts**: branches that are 90% full or more, or hold vehicles past their long-stay limit.
 - **VehiclesInside**: a page of open tickets, longest stay first, with each branch's own long-stay limit. Fees come from `VisitService::feesSoFar`, which loads the rules for the whole page in one query and picks them the same way an exit does.
+- **OwnerAccess**: owner sign-in for the app, limited to 5 tries a minute per email and network.
 - **VisitHistory**: visits by plate prefix, time-in range, branch and status, newest first.
 - **PaymentReport**: payments in a date range, and totals per day and branch, where a day is the branch's own day.
 - **AuditLogger**: one row per change, with who, what field, old and new value.
@@ -160,6 +161,7 @@ Each branch also has a presence channel, `branch.{id}`. Its active attendants jo
   - Someone switched off can't sync. To get what is left on their phone, switch them on, let it sync and switch them off again.
 - **Lookup**: `GET /api/visits/lookup` finds an open visit by plate, or any visit by the QR's UUID, for exits at another gate of the same branch. (Done)
 - **Shifts**: `GET /api/shift` is the open shift with its totals so far, `POST /api/shifts` starts one, and `POST /api/shifts/{id}/end` ends it with the cash handed over and returns the difference. The phone should sync before ending a shift. (Done)
+- **Owner screens**: `/api/owner/*` for admins: `login` (email and password), `today`, `inside`, `history`, `attendants`, and `PATCH attendants/{id}` to switch someone on or off. They use the same services as the web pages. Changing or resetting the password signs the app out. (Done)
 - Rate limits per device, and every API route checks that the attendant's branch matches the visit's branch.
 
 ## Frontend

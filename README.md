@@ -32,7 +32,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it is built) and 
 - **History**: find visits by the start of a plate, dates, branch and status. Shows the last 7 days until you search. Each plate opens its visit: times, attendants, fee, payments and every change made to it. The admin can correct a plate, close a forgotten ticket with no charge or cancel a mistaken entry, always with a reason. An open visit shows what it would cost now and how that adds up.
 - **Shifts**: what each attendant should hand over, by branch and day. The admin enters the cash counted, sees if it is short or over, and marks the shift checked.
 - **Payments**: every payment by branch, method and date, with cash and UPI totals per branch per day.
-- **Gate app API** (in progress): attendants sign in with phone, PIN and device id and get a token. Wrong PINs are limited, and switching someone off, moving them or changing their PIN signs their phone out. `GET /api/config` gives the phone its branch, vehicle types and rates. `POST /api/sync` takes entries and exits recorded offline, as often as needed, and answers row by row. `GET /api/visits/lookup` finds a ticket by plate or QR with its cost so far. Attendants start a shift and end it with a cash count from the phone.
+- **Gate app API** (in progress): attendants sign in with phone, PIN and device id and get a token. Wrong PINs are limited, and switching someone off, moving them or changing their PIN signs their phone out. `GET /api/config` gives the phone its branch, vehicle types and rates. `POST /api/sync` takes entries and exits recorded offline, as often as needed, and answers row by row. `GET /api/visits/lookup` finds a ticket by plate or QR with its cost so far. Attendants start a shift and end it with a cash count from the phone. Admins sign in with their email and password for the owner screens: today, vehicles inside, history and staff on/off.
 - Full data model for the next modules: visits (entries and exits), payments, shifts, attendant sessions and the audit log.
 - Gate logic in `App\Services\VisitService`: entry, exit with fee and payment, forgotten-ticket close on re-entry, idempotent on the phone's UUID.
 - Every admin change (business details, branch, attendant, rate) is written to the audit log.
@@ -177,10 +177,11 @@ app/
   Events/LotActivity.php  realtime gate event (Reverb)
   Http/Controllers/Admin/ Dashboard, Branch, Attendant, Rate, VehicleType, Visit, Shift, Payment
   Http/Controllers/Api/   endpoints for the gate app
-  Http/Middleware/        EnsureUserIsAdmin, EnsureUserIsAttendant
+  Http/Middleware/        EnsureUserIsAdmin, EnsureUserIsAttendant, EnsureUserIsOwner
   Models/                 Organisation, Lot (branch), User, VehicleType, RateRule,
                           Visit, Payment, Shift, AttendantSession, AuditLog
   Services/               FeeCalculator, VisitService, ShiftService, AttendantService, AttendantAccess,
+                          OwnerAccess, TodaySummary, BranchAlerts,
                           VehicleTypeService, RateService, GateConfig, GateSync, VehiclesInside, VisitHistory,
                           PaymentReport,
                           AttendantActivityReport, AuditLogger

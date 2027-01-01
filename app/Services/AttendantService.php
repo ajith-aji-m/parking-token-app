@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Enums\PaymentMethod;
 use App\Models\Shift;
 use App\Models\User;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -11,6 +13,22 @@ use Illuminate\Validation\ValidationException;
 class AttendantService
 {
     public function __construct(private ShiftService $shifts, private AuditLogger $audit, private AttendantAccess $access) {}
+
+    /** Attendants with their branch and open shift, switched-on ones first. */
+    public function list(int $organisationId, ?int $lotId = null, string $search = ''): LengthAwarePaginator
+    {
+        return User::attendants()
+            ->where('organisation_id', $organisationId)
+            ->with([
+                'lot:id,name',
+                'openShift' => fn ($q) => $q->select('id', 'user_id', 'started_at')
+                    ->withSum(['payments as cash_so_far' => fn ($p) => $p->where('method', PaymentMethod::Cash->value)], 'amount'),
+            ])
+            ->when($lotId, fn ($q) => $q->where('lot_id', $lotId))
+            ->when($search, fn ($q, $s) => $q->where(fn ($w) => $w->where('name', 'ilike', "%{$s}%")->orWhere('phone', 'like', "%{$s}%")))
+            ->orderByDesc('active')->orderBy('name')
+            ->paginate(20, ['id', 'name', 'phone', 'active', 'lot_id'])->withQueryString();
+    }
 
     public function switchOn(User $attendant, User $by): void
     {
