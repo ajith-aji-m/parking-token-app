@@ -57,6 +57,10 @@
             "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"",
             "@php artisan migrate --graceful --ansi"
         ],
+        "tunnel": [
+            "Composer\\Config::disableProcessTimeout",
+            "npx concurrently -c \"#93c5fd,#fdba74,#c4b5fd,#5eead4,#fb7185\" \"php artisan serve --port=8001\" \"node scripts/tunnel.mjs\" \"php artisan queue:listen redis --tries=1 --timeout=0\" \"php artisan reverb:start\" \"php artisan pail --timeout=0\" --names=server,tunnel,queue,reverb,logs"
+        ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "npx concurrently -c \"#93c5fd,#c4b5fd,#5eead4,#fb7185,#fdba74\" \"php artisan serve\" \"php artisan queue:listen redis --tries=1 --timeout=0\" \"php artisan reverb:start\" \"php artisan pail --timeout=0\" \"npm run dev\" --names=server,queue,reverb,logs,vite"

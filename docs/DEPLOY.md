@@ -163,7 +163,7 @@ Certbot adds the certificate, sends http to https and renews by itself. WebSocke
 
 Each open dashboard and phone holds a connection. For more than a few hundred, raise `worker_connections` in `/etc/nginx/nginx.conf`.
 
-**Behind a load balancer or Cloudflare?** Then every visitor seems to come from one address, and the sign-in limits count them together. Add `$middleware->trustProxies(at: [...])` with the proxy's addresses in `bootstrap/app.php`.
+**Behind a load balancer or Cloudflare?** Then every visitor seems to come from one address, and the sign-in limits count them together. Set `TRUSTED_PROXIES` in `.env` to the proxy's addresses, separated by commas.
 
 ## 5. Queue worker and Reverb
 

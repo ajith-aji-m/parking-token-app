@@ -155,6 +155,14 @@ php artisan parking:simulate --count=10 --delay=2
 
 It plays entries and exits through the real `VisitService`. The "Live" dot turns green when the dashboard is connected, and the numbers change as events arrive.
 
+### Test on a phone
+
+The phone needs `https://` for the camera, so use a tunnel such as VS Code's to port 8000:
+
+1. In `.env` set `APP_DEBUG=false`, `TRUSTED_PROXIES=127.0.0.1`, `VITE_REVERB_HOST` to the tunnel's host name, `VITE_REVERB_PORT=443` and `VITE_REVERB_SCHEME=https`.
+2. Run `npm run build` (again after each frontend change), then `composer tunnel` instead of `composer dev`.
+3. Open the tunnel's address on the phone, with `/gate` for attendants. Anyone with a public tunnel's address can reach the app, so change the demo passwords and stop it when you are done.
+
 ## Tests and checks
 
 ```bash
