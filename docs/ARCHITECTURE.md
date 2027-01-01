@@ -149,7 +149,7 @@ Each branch also has a presence channel, `branch.{id}`. Its active attendants jo
 ## Mobile API and offline sync (M8, in progress)
 
 - **Auth**: `POST /api/login` with phone + PIN + device id returns a Sanctum token and opens an `attendant_sessions` row; switched-off attendants are refused. `POST /api/logout` closes it. `POST /api/broadcasting/auth` lets the token join its own branch's presence channel. (Done)
-- **Config**: `GET /api/config` returns the attendant's branch, vehicle types, current rate rules and token prefix, so the phone can work and price exits offline.
+- **Config**: `GET /api/config` returns the attendant's branch, vehicle types, current rate rules and token prefix, so the phone can work and price exits offline. Older rules are included while a vehicle that came in under them is still inside. Built by `GateConfig`. (Done)
 - **Sync**: `POST /api/sync` takes a batch of entries, exits and payments with phone-made UUIDs in the order they happened. Each row goes through `VisitService`, so retries are safe and the server recalculates every fee and flags mismatches.
 - **Lookup**: find an open visit by plate or by the QR's visit UUID, for exits at another gate.
 - **Shifts**: start and end a shift; ending returns the cash the attendant should hand over.

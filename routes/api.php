@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ConfigController;
 use App\Http\Controllers\Api\GateSessionController;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
@@ -11,6 +12,8 @@ Route::post('login', [GateSessionController::class, 'store'])->name('api.login')
 Route::post('logout', [GateSessionController::class, 'destroy'])->middleware('auth:sanctum')->name('api.logout');
 
 Route::middleware(['auth:sanctum', 'attendant'])->group(function () {
+    Route::get('config', ConfigController::class)->name('api.config');
+
     // Lets the app join its branch's presence channel with its token.
     Broadcast::routes(['middleware' => []]);
 });
