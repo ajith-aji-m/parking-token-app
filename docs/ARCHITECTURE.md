@@ -44,6 +44,8 @@ How the parking token backend and admin web app are built, and how the mobile ga
 
 - **FeeCalculator**: pure maths, no database. Hourly rules (first period fee, per started extra hour, optional daily cap per 24 h block, free minutes) and per-day rules. The mobile app will mirror this logic so it can price an exit offline; the server re-checks on sync.
 - **VisitService**: the gate rules. `recordEntry` (normalises the plate, closes a forgotten open ticket for the same plate with no charge, issues a token if the phone didn't send one), `recordExit` (locks the row, prices it with the rule valid at time in, records the payment against the open shift), `closeNoExit`. Every write is idempotent on the phone-made UUID, so a retried sync never makes duplicates.
+- **ShiftService**: `end` locks the shift, totals its cash and UPI from its payments and audits it. Ending an ended shift changes nothing.
+- **AttendantService**: `switchOn` and `switchOff`. Switching off is refused while the attendant has an open shift at any branch, unless the admin ends it in the same step.
 - **AuditLogger**: one row per change, with who, what field, old and new value.
 - **AttendantActivityReport**: per attendant and time range, vehicles entered and exited, cash and UPI collected, and minutes signed in (each session clipped to the range). One grouped query per figure for all matching attendants; only the attendant list is paginated. Days are midnight to midnight in the branch's time zone.
 - Visit and payment times are converted to UTC before saving, because Eloquent drops a Carbon's offset when it writes a timestamp.
@@ -100,6 +102,7 @@ organisations 1─* audit_logs
 - `visits (lot_id, plate) WHERE status = 'inside'`: a Postgres partial index for the open-ticket check and the live "vehicles inside" list. It stays small because only cars inside are in it.
 - `visits (lot_id, status)`, `(lot_id, plate)`, `(lot_id, entry_at)`, `(entry_user_id, entry_at)`, `(exit_user_id, exit_at)`, unique `(lot_id, token_no)`.
 - `payments (lot_id, paid_at)`, `(user_id, paid_at)`, `(shift_id)`, `(visit_id)`.
+- `shifts (user_id) WHERE ended_at IS NULL`: a partial index for finding an attendant's open shift.
 - `shifts (lot_id, user_id, started_at)`, `attendant_sessions (lot_id, user_id, login_at)`, `rate_rules (lot_id, vehicle_type_id, valid_from)`.
 
 ## Speed rules

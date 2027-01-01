@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M3.4** Block switching off an attendant with an open shift.
+Current focus: **M4.4** Rename, reorder and switch off a vehicle type.
 
 ---
 
@@ -41,7 +41,7 @@ Depends on: M2
 - [x] M3.1 Add, edit, move between branches, reset PIN, switch off with a confirm dialog and switch on (2026-12-30)
 - [x] M3.2 Branch filter and search by name or phone (2026-12-30)
 - [x] M3.3 Attendant activity report: pick attendant, branch and date range; show vehicles entered and exited, cash and UPI collected, and login hours from `attendant_sessions`. Paginated, one aggregate query per figure. (2026-12-30: /attendants/activity with branch, attendant and date filters in the branch's time zone, last 7 days by default; `AttendantActivityReport` service, one grouped query per figure, sign-in time clipped to the range; 7 tests)
-- [ ] M3.4 Block switching off an attendant who has an open shift unless the admin also ends the shift. Done when the dialog explains it and a test covers both paths.
+- [x] M3.4 Block switching off an attendant who has an open shift unless the admin also ends the shift. Done when the dialog explains it and a test covers both paths. (2027-01-01: switching off is refused while a shift is open at any branch; the dialog shows the shift's start and cash and offers "End shift and switch off"; `AttendantService` and `ShiftService::end` with cash and UPI totals, audited; 4 tests)
 
 ## M4 Vehicle types and rates
 Starts at: `app/Http/Controllers/Admin/RateController.php`, `app/Services/FeeCalculator.php`, `resources/js/pages/rates/index.tsx`
@@ -69,7 +69,7 @@ Depends on: M3, M4
 Starts at: `app/Models/Payment.php`, `app/Models/Shift.php`, new `app/Services/ShiftService.php`
 Depends on: M5
 
-- [ ] M6.1 `ShiftService`: start shift, end shift (computes cash expected and UPI total from payments), record cash handed over and the difference. Tests.
+- [ ] M6.1 `ShiftService`: start shift, end shift (`end` exists since M3.4: computes cash expected and UPI total from payments), record cash handed over and the difference. Tests.
 - [ ] M6.2 Shift cash check page: list shifts by branch and date with expected, handed over and difference; admin marks a shift checked.
 - [ ] M6.3 Payments list with Cash / UPI filter and daily totals per branch.
 
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M3.4 Switching off an attendant with an open shift also ends the shift. 79 tests pass.
 - 2026-12-30: M3.3 Attendant activity report (entries, exits, cash, UPI, signed-in time). 75 tests pass.
 - 2026-12-30: M2.4 Branch detail page (6 queries), plus a fix so phone times with an offset are saved as UTC. 68 tests pass.
 - 2026-12-30: M2.3 Business settings page (name and phone, audited). 63 tests pass.

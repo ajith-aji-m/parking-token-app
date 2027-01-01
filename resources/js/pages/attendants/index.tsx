@@ -1,10 +1,12 @@
 import { AdminPage } from '@/components/admin-page';
 import { BranchPicker } from '@/components/branch-picker';
+import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { formatRupees, formatTime } from '@/lib/format';
 import { type Attendant, type Paginated } from '@/types';
 import { Link, router } from '@inertiajs/react';
 import { Plus } from 'lucide-react';
@@ -18,22 +20,27 @@ interface Props {
 
 export default function AttendantsIndex({ attendants, branches, filters }: Props) {
     const [search, setSearch] = useState(filters.search);
-    const [confirming, setConfirming] = useState<Attendant | null>(null);
+    const [confirmingId, setConfirmingId] = useState<number | null>(null);
+    const [error, setError] = useState<string>();
     const [busy, setBusy] = useState(false);
 
-    const toggle = (a: Attendant) =>
-        router.patch(
-            route('attendants.toggle', a.id),
-            {},
-            {
-                preserveScroll: true,
-                onStart: () => setBusy(true),
-                onFinish: () => {
-                    setBusy(false);
-                    setConfirming(null);
-                },
-            },
-        );
+    // Looked up by id so the dialog shows a shift that started after the page loaded.
+    const confirming = attendants.data.find((a) => a.id === confirmingId);
+    const openShift = confirming?.open_shift;
+
+    const confirm = (id: number | null) => {
+        setError(undefined);
+        setConfirmingId(id);
+    };
+
+    const toggle = (a: Attendant, endShift = false) =>
+        router.patch(route('attendants.toggle', a.id), endShift ? { end_shift: true } : {}, {
+            preserveScroll: true,
+            onStart: () => setBusy(true),
+            onSuccess: () => confirm(null),
+            onError: (errors) => setError(errors.shift),
+            onFinish: () => setBusy(false),
+        });
 
     return (
         <AdminPage title="Attendants" breadcrumbs={[{ title: 'Attendants', href: '/attendants' }]}>
@@ -106,7 +113,7 @@ export default function AttendantsIndex({ attendants, branches, filters }: Props
                                         <Link href={route('attendants.edit', a.id)}>Edit</Link>
                                     </Button>
                                     {a.active ? (
-                                        <Button variant="ghost" size="sm" onClick={() => setConfirming(a)}>
+                                        <Button variant="ghost" size="sm" onClick={() => confirm(a.id)}>
                                             Switch off
                                         </Button>
                                     ) : (
@@ -122,18 +129,28 @@ export default function AttendantsIndex({ attendants, branches, filters }: Props
             </div>
             <Pagination page={attendants} />
 
-            <Dialog open={!!confirming} onOpenChange={(open) => !open && setConfirming(null)}>
+            <Dialog open={!!confirming} onOpenChange={(open) => !open && confirm(null)}>
                 <DialogContent>
                     <DialogTitle>Switch off {confirming?.name}?</DialogTitle>
                     <DialogDescription>
                         They won't be able to sign in to the gate app until you switch them on again. Their past entries stay as they are.
                     </DialogDescription>
+                    {openShift && (
+                        <div className="bg-muted rounded-lg border p-3 text-sm">
+                            <p className="font-medium">Their shift is still open</p>
+                            <p className="text-muted-foreground mt-1">
+                                It started {formatTime(openShift.started_at)} and has {formatRupees(openShift.cash_so_far)} in cash so far. To switch
+                                them off you must also end the shift. Collect the cash from them.
+                            </p>
+                        </div>
+                    )}
+                    <InputError message={error} />
                     <DialogFooter className="gap-2">
                         <DialogClose asChild>
                             <Button variant="outline">Keep on</Button>
                         </DialogClose>
-                        <Button variant="destructive" disabled={busy} onClick={() => confirming && toggle(confirming)}>
-                            Switch off
+                        <Button variant="destructive" disabled={busy} onClick={() => confirming && toggle(confirming, !!openShift)}>
+                            {openShift ? 'End shift and switch off' : 'Switch off'}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

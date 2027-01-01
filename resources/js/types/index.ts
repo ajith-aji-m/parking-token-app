@@ -73,6 +73,7 @@ export interface Attendant {
     active: boolean;
     lot_id: number | null;
     lot?: { id: number; name: string } | null;
+    open_shift?: { id: number; started_at: string; cash_so_far: string | null } | null;
 }
 
 export interface RateRule {

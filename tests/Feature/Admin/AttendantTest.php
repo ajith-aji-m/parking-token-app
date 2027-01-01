@@ -3,7 +3,11 @@
 namespace Tests\Feature\Admin;
 
 use App\Models\Lot;
+use App\Models\Payment;
+use App\Models\Shift;
 use App\Models\User;
+use App\Models\VehicleType;
+use App\Models\Visit;
 use Illuminate\Support\Facades\Hash;
 
 class AttendantTest extends AdminTestCase
@@ -54,6 +58,61 @@ class AttendantTest extends AdminTestCase
         $this->assertTrue($attendant->refresh()->active);
     }
 
+    public function test_switching_off_is_blocked_while_a_shift_is_open(): void
+    {
+        $attendant = User::factory()->attendant($this->lot)->create();
+        $shift = $this->openShift($attendant, cash: 30);
+
+        $this->actingAs($this->admin)->patch("/attendants/{$attendant->id}/toggle")->assertSessionHasErrors('shift');
+
+        $this->assertTrue($attendant->refresh()->active);
+        $this->assertNull($shift->refresh()->ended_at);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'attendant.disabled']);
+    }
+
+    public function test_admin_can_end_the_shift_and_switch_off_together(): void
+    {
+        $attendant = User::factory()->attendant($this->lot)->create();
+        $shift = $this->openShift($attendant, cash: 30, upi: 20);
+        // Moved since the shift started: the shift at the old branch still counts.
+        $attendant->update(['lot_id' => Lot::factory()->create(['organisation_id' => $this->admin->organisation_id])->id]);
+
+        $this->actingAs($this->admin)->patch("/attendants/{$attendant->id}/toggle", ['end_shift' => true])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', fn ($m) => str_contains($m, '₹30.00 cash'));
+
+        $this->assertFalse($attendant->refresh()->active);
+        $shift->refresh();
+        $this->assertNotNull($shift->ended_at);
+        $this->assertSame('30.00', $shift->cash_expected);
+        $this->assertSame('20.00', $shift->upi_total);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'shift.ended', 'subject_id' => $shift->id, 'user_id' => $this->admin->id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'attendant.disabled', 'subject_id' => $attendant->id]);
+
+        // A repeated click must not switch them back on.
+        $this->actingAs($this->admin)->patch("/attendants/{$attendant->id}/toggle", ['end_shift' => true]);
+        $this->assertFalse($attendant->refresh()->active);
+    }
+
+    public function test_an_ended_shift_does_not_block_switching_off(): void
+    {
+        $attendant = User::factory()->attendant($this->lot)->create();
+        $this->openShift($attendant)->update(['ended_at' => now()]);
+
+        $this->actingAs($this->admin)->patch("/attendants/{$attendant->id}/toggle")->assertSessionHasNoErrors();
+        $this->assertFalse($attendant->refresh()->active);
+    }
+
+    public function test_list_shows_the_open_shift_and_its_cash(): void
+    {
+        $attendant = User::factory()->attendant($this->lot)->create();
+        $shift = $this->openShift($attendant, cash: 30, upi: 20);
+
+        $this->actingAs($this->admin)->get('/attendants')->assertInertia(fn ($page) => $page
+            ->where('attendants.data.0.open_shift.id', $shift->id)
+            ->where('attendants.data.0.open_shift.cash_so_far', '30.00'));
+    }
+
     public function test_admin_cannot_change_another_organisations_attendant(): void
     {
         $attendant = User::factory()->attendant(Lot::factory()->create())->create();
@@ -69,5 +128,24 @@ class AttendantTest extends AdminTestCase
 
         $this->actingAs($this->admin)->get("/attendants?branch={$second->id}")
             ->assertInertia(fn ($page) => $page->has('attendants.data', 1));
+    }
+
+    private function openShift(User $attendant, int $cash = 0, int $upi = 0): Shift
+    {
+        $shift = Shift::create(['user_id' => $attendant->id, 'lot_id' => $attendant->lot_id, 'started_at' => now()->subHours(3)]);
+        $type = VehicleType::factory()->create(['lot_id' => $attendant->lot_id]);
+
+        foreach (array_filter(['cash' => $cash, 'upi' => $upi]) as $method => $amount) {
+            $visit = Visit::create([
+                'lot_id' => $attendant->lot_id, 'plate' => 'TN09AB1234', 'vehicle_type_id' => $type->id, 'token_no' => "T-{$method}",
+                'entry_at' => now()->subHours(2), 'exit_at' => now(), 'status' => 'exited', 'fee' => $amount,
+            ]);
+            Payment::create([
+                'visit_id' => $visit->id, 'lot_id' => $attendant->lot_id, 'shift_id' => $shift->id, 'user_id' => $attendant->id,
+                'amount' => $amount, 'method' => $method, 'paid_at' => now(),
+            ]);
+        }
+
+        return $shift;
     }
 }

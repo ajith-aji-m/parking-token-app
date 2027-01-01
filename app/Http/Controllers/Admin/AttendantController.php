@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\PaymentMethod;
 use App\Enums\Role;
 use App\Models\User;
+use App\Services\AttendantService;
 use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +24,11 @@ class AttendantController extends AdminController
 
         $attendants = User::attendants()
             ->where('organisation_id', $request->user()->organisation_id)
-            ->with('lot:id,name')
+            ->with([
+                'lot:id,name',
+                'openShift' => fn ($q) => $q->select('id', 'user_id', 'started_at')
+                    ->withSum(['payments as cash_so_far' => fn ($p) => $p->where('method', PaymentMethod::Cash->value)], 'amount'),
+            ])
             ->when($branchId, fn ($q) => $q->where('lot_id', $branchId))
             ->when($request->string('search')->toString(), fn ($q, $s) => $q->where(fn ($w) => $w->where('name', 'ilike', "%{$s}%")->orWhere('phone', 'like', "%{$s}%")))
             ->orderByDesc('active')->orderBy('name')
@@ -90,15 +96,26 @@ class AttendantController extends AdminController
         return to_route('attendants.index')->with('success', "{$attendant->name} saved.");
     }
 
-    /** Switch an attendant on or off. The UI asks to confirm before switching off. */
-    public function toggle(Request $request, User $attendant): RedirectResponse
+    /** Switch an attendant on or off. An open shift must be ended too (`end_shift`) before switching off. */
+    public function toggle(Request $request, User $attendant, AttendantService $attendants): RedirectResponse
     {
         $this->authorizeAttendant($request, $attendant);
+        $endShift = $request->boolean('end_shift');
 
-        $attendant->update(['active' => ! $attendant->active]);
-        $this->audit->log($request->user(), $attendant->active ? 'attendant.enabled' : 'attendant.disabled', $attendant, 'active', ! $attendant->active, $attendant->active);
+        // Ending a shift only goes with switching off, so a repeated click can't switch them back on.
+        if (! $attendant->active && ! $endShift) {
+            $attendants->switchOn($attendant, $request->user());
 
-        return back()->with('success', $attendant->active ? "{$attendant->name} can sign in again." : "{$attendant->name} is switched off and can't sign in.");
+            return back()->with('success', "{$attendant->name} can sign in again.");
+        }
+
+        $ended = $attendants->switchOff($attendant, $request->user(), $endShift);
+        $message = "{$attendant->name} is switched off and can't sign in.";
+        if ($ended->isNotEmpty()) {
+            $message .= ' Shift ended with ₹'.number_format((float) $ended->sum('cash_expected'), 2).' cash to hand over.';
+        }
+
+        return back()->with('success', $message);
     }
 
     private function authorizeAttendant(Request $request, User $attendant): void

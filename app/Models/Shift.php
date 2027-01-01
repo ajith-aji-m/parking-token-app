@@ -29,6 +29,12 @@ class Shift extends Model
         ];
     }
 
+    /** Started and not ended yet. */
+    public function scopeOpen($query)
+    {
+        return $query->whereNull('ended_at');
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
