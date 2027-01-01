@@ -21,7 +21,7 @@ class GateShiftTest extends GateTestCase
     {
         $this->getJson('/api/shift')->assertOk()->assertExactJson(['shift' => null]);
 
-        $id = $this->postJson('/api/shifts')->assertCreated()->assertJsonPath('shift.lot_id', $this->lot->id)->json('shift.id');
+        $id = $this->postJson('/api/shifts')->assertCreated()->assertJsonPath('shift.lot_id', $this->lot->id)->assertJsonPath('shift.cash_expected', '0.00')->json('shift.id');
         $this->postJson('/api/shifts')->assertOk()->assertJsonPath('shift.id', $id);
 
         $this->collect(PaymentMethod::Cash);

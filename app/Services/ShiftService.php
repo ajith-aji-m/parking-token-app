@@ -96,8 +96,8 @@ class ShiftService
     public function totals(Shift $shift): array
     {
         $totals = $shift->payments()->toBase()
-            ->selectRaw('coalesce(sum(amount) filter (where method = ?), 0) as cash', [PaymentMethod::Cash->value])
-            ->selectRaw('coalesce(sum(amount) filter (where method = ?), 0) as upi', [PaymentMethod::Upi->value])
+            ->selectRaw('coalesce(sum(amount) filter (where method = ?), 0)::decimal(10,2) as cash', [PaymentMethod::Cash->value])
+            ->selectRaw('coalesce(sum(amount) filter (where method = ?), 0)::decimal(10,2) as upi', [PaymentMethod::Upi->value])
             ->first();
 
         return ['cash_expected' => $totals->cash, 'upi_total' => $totals->upi];
