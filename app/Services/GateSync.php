@@ -81,6 +81,7 @@ class GateSync
                 'payment_id' => ['required', 'uuid'],
                 'method' => ['required', Rule::in([PaymentMethod::Cash->value, PaymentMethod::Upi->value])],
                 'fee' => ['required', 'numeric', 'min:0', 'max:99999999'],
+                'collected' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             ] : [
                 'lot_id' => ['required', 'integer'],
                 'plate' => ['required', 'string', 'max:32'],
@@ -148,14 +149,17 @@ class GateSync
             return $this->refused('invalid', 'The exit is before the entry.');
         }
 
-        $visit = $this->visits->recordExit($visit, $attendant, PaymentMethod::from($row['method']), $at, $row['payment_id'], evenIfClosed: true);
+        $visit = $this->visits->recordExit($visit, $attendant, PaymentMethod::from($row['method']), $at, $row['payment_id'], evenIfClosed: true, collected: (float) ($row['collected'] ?? 0));
 
         $mismatch = abs((float) $visit->fee - (float) $row['fee']) >= 0.01;
         if ($mismatch) {
             $this->audit->log($attendant, 'visit.fee_mismatch', $visit, 'fee', number_format((float) $row['fee'], 2, '.', ''), $visit->fee, $visit->id);
         }
 
-        return ['status' => 'applied', ...$this->summary($visit), 'fee_mismatch' => $mismatch];
+        return [
+            'status' => 'applied', ...$this->summary($visit), 'fee_mismatch' => $mismatch,
+            'overpaid' => max(0.0, round($this->visits->paid($visit) - (float) $visit->fee, 2)),
+        ];
     }
 
     /** What the phone needs to bring its own copy in line with the server. */

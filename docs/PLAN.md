@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M10.3** Exit scan shows Paid or the extra amount. M12.1 waits for a GitHub permission.
+Current focus: **M11** Android app, a separate project. M12.1 waits for a GitHub permission.
 
 ---
 
@@ -109,7 +109,7 @@ Depends on: M6, M8
 
 - [x] M10.1 Public ticket page: time in, time so far, amount due now. Signed URL, no login. (2027-01-01: `/t/{visit}?s=…` signed with a key per branch that phones get in their config, so QR codes work offline; refreshes every minute; linked from the visit page, 4 tests)
 - [x] M10.2 Pay by UPI through a payment gateway (pick provider first; check fees), webhook marks the visit paid. (2027-01-01: Razorpay Checkout on the ticket page, UPI only: the server sets the amount, checks the signature, and a signed webhook covers a closed page; an exit takes only what is left. Keys in `.env`, for one business. Tried in test mode with the mock bank; the webhook still needs a public address, 9 tests)
-- [ ] M10.3 Exit scan shows Paid, or only the extra amount if the driver stayed longer.
+- [x] M10.3 Exit scan shows Paid, or only the extra amount if the driver stayed longer. (2027-01-01: ticket lookup returns `paid` and `due`; a synced exit saves only what was left, or what an offline phone really took, and reports any overpayment, 4 tests)
 
 ## M11 Android gate app
 Starts at: separate React Native project (Expo dev build)
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M10.3 Exit after an online payment. M10 done. 216 tests pass.
 - 2027-01-01: M10.2 Pay from the ticket page with Razorpay. 212 tests pass.
 - 2027-01-01: M12.4 Deploy guide. 203 tests pass.
 - 2027-01-01: M12.3 Branches and rate rules cached. 203 tests pass.

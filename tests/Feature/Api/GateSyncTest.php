@@ -59,6 +59,51 @@ class GateSyncTest extends GateTestCase
         $this->assertSame('2027-01-10T03:00:00Z', Visit::sole()->entry_at->toIso8601ZuluString());
     }
 
+    /** An entry 3 hours ago (₹40) that the driver has paid $amount for from the ticket page. */
+    private function paidEntry(float $amount): array
+    {
+        $in = $this->entry();
+        $this->sync($in);
+        Visit::find($in['id'])->payments()->create(['lot_id' => $this->lot->id, 'amount' => $amount, 'method' => 'online', 'gateway_ref' => Str::random(), 'paid_at' => now()]);
+
+        return $in;
+    }
+
+    public function test_an_exit_after_an_online_payment_saves_only_what_was_left(): void
+    {
+        $in = $this->paidEntry(30);
+        $out = $this->sync($this->exit($in['id'], ['collected' => 10]))[0];
+
+        $this->assertSame('40.00', $out['visit']['fee']);
+        $this->assertFalse($out['fee_mismatch']);
+        $this->assertEquals(0, $out['overpaid']);
+        $this->assertDatabaseHas('payments', ['visit_id' => $in['id'], 'method' => 'cash', 'amount' => 10]);
+
+        $in = $this->paidEntry(40);
+        $this->assertEquals(0, $this->sync($this->exit($in['id'], ['collected' => 0]))[0]['overpaid']);
+        $this->assertDatabaseMissing('payments', ['visit_id' => $in['id'], 'method' => 'cash']);
+    }
+
+    public function test_cash_an_offline_phone_took_twice_is_saved_and_reported(): void
+    {
+        $shift = app(ShiftService::class)->start($this->ravi);
+        $in = $this->paidEntry(40);
+        $row = $this->exit($in['id'], ['collected' => 40]); // it didn't know of the online payment
+
+        $this->assertEquals(40, $this->sync($row)[0]['overpaid']);
+        $this->assertSame('duplicate', $this->sync($row)[0]['status']);
+        $this->assertSame('40.00', app(ShiftService::class)->end($shift, $this->ravi)->cash_expected);
+    }
+
+    public function test_collected_never_changes_an_ordinary_payment(): void
+    {
+        foreach ([0, 10, 500] as $collected) {
+            $in = $this->entry(['plate' => "TN{$collected}"]);
+            $this->sync($in, $this->exit($in['id'], ['collected' => $collected]));
+            $this->assertDatabaseHas('payments', ['visit_id' => $in['id'], 'amount' => 40]);
+        }
+    }
+
     public function test_a_free_exit_sent_twice_is_a_duplicate(): void
     {
         $this->rule->update(['grace_minutes' => 600]);

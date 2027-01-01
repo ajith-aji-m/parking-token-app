@@ -78,10 +78,13 @@ class VisitService
      * Price the stay, record the payment and let the vehicle out. A ticket that is no
      * longer inside is left as it is, except that `$evenIfClosed` lets a synced exit
      * replace a no-charge close, so the money taken at the gate is not lost.
+     *
+     * `$collected` is what an offline phone took without knowing of an online payment.
+     * It is saved, up to the fee, so the shift's cash is right and the excess shows.
      */
-    public function recordExit(Visit $visit, User $attendant, PaymentMethod $method, ?Carbon $exitAt = null, ?string $paymentId = null, bool $evenIfClosed = false): Visit
+    public function recordExit(Visit $visit, User $attendant, PaymentMethod $method, ?Carbon $exitAt = null, ?string $paymentId = null, bool $evenIfClosed = false, float $collected = 0): Visit
     {
-        return DB::transaction(function () use ($visit, $attendant, $method, $exitAt, $paymentId, $evenIfClosed) {
+        return DB::transaction(function () use ($visit, $attendant, $method, $exitAt, $paymentId, $evenIfClosed, $collected) {
             $visit = Visit::whereKey($visit->id)->lockForUpdate()->firstOrFail();
             $reopens = $evenIfClosed && $visit->status === VisitStatus::ClosedNoExit;
             if ($visit->status !== VisitStatus::Inside && ! $reopens) {
@@ -106,7 +109,7 @@ class VisitService
             ]);
 
             // What the driver already paid from the ticket page isn't taken again.
-            $due = $this->due($visit, $fee);
+            $due = max($this->due($visit, $fee), round(min($collected, $fee), 2));
             if ($due > 0) {
                 $shift = $this->shifts->forPayment($attendant, $visit->lot_id, $exitAt);
                 Payment::create([

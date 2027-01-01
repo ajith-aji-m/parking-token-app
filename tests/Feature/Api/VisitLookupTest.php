@@ -33,6 +33,16 @@ class VisitLookupTest extends GateTestCase
         }
     }
 
+    public function test_it_shows_what_was_paid_online_and_what_is_left(): void
+    {
+        $this->visit->payments()->create(['lot_id' => $this->lot->id, 'amount' => 40, 'method' => 'online', 'gateway_ref' => 'pay_1', 'paid_at' => now()]);
+        $url = "/api/visits/lookup?id={$this->visit->id}";
+
+        $this->getJson($url)->assertOk()->assertJsonPath('cost.paid', 40)->assertJsonPath('cost.due', 0);
+        $this->travel(61)->minutes(); // two more hours have started
+        $this->getJson($url)->assertJsonPath('cost.fee', 60)->assertJsonPath('cost.due', 20);
+    }
+
     public function test_a_used_ticket_is_found_by_qr_but_not_by_plate(): void
     {
         app(VisitService::class)->recordExit($this->visit, $this->ravi, PaymentMethod::Cash);

@@ -126,7 +126,8 @@ Sends entries and exits in the order they happened, 1 to 200 rows at a time. Use
             "at": "2027-01-10T11:30:00+05:30",
             "payment_id": "7c2d9b40-1f0e-4f0b-8a51-3f3f0e6f1b01",
             "method": "cash",
-            "fee": 40
+            "fee": 40,
+            "collected": 40
         }
     ]
 }
@@ -144,7 +145,8 @@ Sends entries and exits in the order they happened, 1 to 200 rows at a time. Use
 | `token_no` | entry | Up to 16 characters. Give each phone its own prefix so offline phones don't clash |
 | `payment_id` | exit | A UUID for the payment, also when the stay is free |
 | `method` | exit | `cash` or `upi` |
-| `fee` | exit | What the phone charged |
+| `fee` | exit | The whole fee for the stay, as the phone worked it out, before taking off an online payment |
+| `collected` | exit | What the attendant took: the fee, or `cost.due` if the driver had paid online. Always send it |
 
 `200`, with one result per row in the same order:
 
@@ -158,7 +160,7 @@ Sends entries and exits in the order they happened, 1 to 200 rows at a time. Use
         {
             "type": "exit", "id": "0b8f3c1e-5d0a-4c55-9a53-1f6f5f0c7a01", "status": "applied",
             "visit": { "status": "exited", "token_no": "A1-0001", "plate": "TN01AB1234", "fee": "40.00" },
-            "fee_mismatch": false
+            "fee_mismatch": false, "overpaid": 0
         }
     ]
 }
@@ -187,6 +189,8 @@ Sends entries and exits in the order they happened, 1 to 200 rows at a time. Use
 Good to know:
 
 - The server works the fee out again and saves its own. If the phone's was different, `fee_mismatch` is `true` and the admin can see it.
+- **Online payments.** At an exit, call `GET /api/visits/lookup` when there is a connection, as the driver may have paid from the ticket page: with `cost.due` at 0 show "Paid", otherwise take only `cost.due`. Without a connection, take the full fee unless the driver's page shows it paid.
+- `overpaid` is how much more than the fee was received, for example when an offline phone took cash for a ticket already paid online. Tell the attendant, and the admin sees it on the visit.
 - If two phones used the same token number, the second gets a suffix. Show `visit.token_no` from the reply. The QR still works, as it holds the id.
 - A new entry for a plate that is still inside closes the older ticket with no charge (`closed_no_exit`). An exit that arrives later for that ticket still counts.
 
