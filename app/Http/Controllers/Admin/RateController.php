@@ -4,10 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Enums\RuleType;
 use App\Models\Lot;
-use App\Models\RateRule;
 use App\Models\VehicleType;
-use App\Services\AuditLogger;
 use App\Services\FeeCalculator;
+use App\Services\RateService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -18,7 +17,7 @@ use Inertia\Response;
 
 class RateController extends AdminController
 {
-    public function __construct(private AuditLogger $audit, private FeeCalculator $fees) {}
+    public function __construct(private RateService $rates, private FeeCalculator $fees) {}
 
     public function index(Request $request): Response|RedirectResponse
     {
@@ -74,10 +73,7 @@ class RateController extends AdminController
         ];
     }
 
-    /**
-     * Saving a rate adds a new rule from now on and keeps the old one, so past
-     * visits are still priced by the rule that was valid when they came in.
-     */
+    /** Save a type's rate from now on. The old rule is kept for past visits. */
     public function storeRule(Request $request, VehicleType $vehicleType): RedirectResponse
     {
         $this->authorizeLot($request, $vehicleType->lot);
@@ -92,16 +88,26 @@ class RateController extends AdminController
             'grace_minutes' => ['required', 'integer', 'min:0', 'max:120'],
         ]);
 
-        $old = $vehicleType->currentRateRule;
-        $rule = RateRule::create([
-            ...$data,
-            'lot_id' => $vehicleType->lot_id,
-            'vehicle_type_id' => $vehicleType->id,
-            'valid_from' => now(),
-            'created_by_user_id' => $request->user()->id,
-        ]);
-        $this->audit->log($request->user(), 'rate_rule.changed', $vehicleType, 'rate_rule', $old?->toArray(), $rule->toArray());
+        $this->rates->change($vehicleType, $request->user(), $data);
 
         return back()->with('success', "{$vehicleType->name} rate saved.");
+    }
+
+    /** Copy every rate from another of the admin's branches into this one. */
+    public function copy(Request $request, Lot $branch): RedirectResponse
+    {
+        $this->authorizeLot($request, $branch);
+        $data = $request->validate([
+            'from' => ['required', 'integer', Rule::notIn([$branch->id]), Rule::exists('lots', 'id')->where('organisation_id', $branch->organisation_id)],
+        ], ['from.*' => 'Pick another branch to copy from.']);
+
+        $from = Lot::findOrFail($data['from']);
+        $count = $this->rates->copy($from, $branch, $request->user());
+
+        if (! array_sum($count)) {
+            return back()->with('success', "{$branch->name} already has the same rates as {$from->name}.");
+        }
+
+        return back()->with('success', "Rates copied from {$from->name}: {$count['changed']} changed, {$count['added']} added.");
     }
 }

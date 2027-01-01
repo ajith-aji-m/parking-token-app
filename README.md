@@ -26,7 +26,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it is built) and 
 - **Business settings**: Settings > Business lets the admin edit the business name and phone.
 - **Branches**: add, edit, open/close each parking spot with capacity, token prefix, long-stay alert hours, auto-print and UPI ID. New branches get Bike, Car, Auto and Heavy vehicle types. Each branch has a detail page with today's numbers (from midnight in the branch's time zone), its attendants with what each collected today, and its rates.
 - **Attendants**: add with name, 10-digit mobile and 4-digit PIN, assign or move to a branch, reset PIN, switch off (with a confirm step) and on. An attendant with an open shift can only be switched off by ending the shift too, which totals its cash and UPI. An activity report shows, per attendant and date range, vehicles entered and exited, cash and GPay/UPI collected and time signed in, for one branch or all.
-- **Rates**: per branch and vehicle type, hourly (first period, per extra hour, daily cap, free minutes) or a fixed fee per day. Saving keeps the old rule, so cars already inside keep their rate. Each rate shows a fee preview, and a "Try a stay" box shows what every type pays for any hours and minutes. Vehicle types can be added, renamed, reordered and switched off; a switched-off type isn't offered at the gate, and its past visits stay.
+- **Rates**: per branch and vehicle type, hourly (first period, per extra hour, daily cap, free minutes) or a fixed fee per day. Saving keeps the old rule, so cars already inside keep their rate. Each rate shows a fee preview, and a "Try a stay" box shows what every type pays for any hours and minutes. All rates can be copied from one branch to another. Vehicle types can be added, renamed, reordered and switched off; a switched-off type isn't offered at the gate, and its past visits stay.
 - **Today dashboard**: vehicles inside, entries today, cash and GPay/UPI today, collection by attendant and latest entries, filterable by branch, updating live over Reverb.
 - Full data model for the next modules: visits (entries and exits), payments, shifts, attendant sessions and the audit log.
 - Gate logic in `App\Services\VisitService`: entry, exit with fee and payment, forgotten-ticket close on re-entry, idempotent on the phone's UUID.
@@ -175,7 +175,7 @@ app/
   Models/                 Organisation, Lot (branch), User, VehicleType, RateRule,
                           Visit, Payment, Shift, AttendantSession, AuditLog
   Services/               FeeCalculator, VisitService, ShiftService, AttendantService,
-                          VehicleTypeService,
+                          VehicleTypeService, RateService,
                           AttendantActivityReport, AuditLogger
 database/migrations/      full data model
 resources/js/pages/       dashboard, branches/*, attendants/*, rates/*

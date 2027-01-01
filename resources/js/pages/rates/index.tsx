@@ -1,5 +1,6 @@
 import { AdminPage } from '@/components/admin-page';
 import { BranchPicker } from '@/components/branch-picker';
+import { CopyRates } from '@/components/copy-rates';
 import { FormField } from '@/components/form-field';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
@@ -177,7 +178,12 @@ export default function RatesIndex({ branches, branch, vehicleTypes, stay }: Pro
             <PageHeader
                 title={`Rates at ${branch.name}`}
                 description="Set what each vehicle type pays at this branch."
-                actions={<BranchPicker branches={branches} value={branch.id} allowAll={false} routeName="rates.index" />}
+                actions={
+                    <>
+                        <BranchPicker branches={branches} value={branch.id} allowAll={false} routeName="rates.index" />
+                        {branches.length > 1 && <CopyRates branch={branch} branches={branches} onCopied={() => setEditing(null)} />}
+                    </>
+                }
             />
 
             {vehicleTypes.length > 0 && <TryStay key={branch.id} branchId={branch.id} stay={stay} />}

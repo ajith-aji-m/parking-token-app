@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Models\Lot;
 use App\Models\RateRule;
 use App\Models\VehicleType;
 
@@ -63,5 +64,50 @@ class RateTest extends AdminTestCase
             $this->actingAs($this->admin)->get("/rates?branch={$this->lot->id}{$query}")
                 ->assertOk()->assertInertia(fn ($page) => $page->where('stay', null));
         }
+    }
+
+    public function test_copying_rates_matches_types_by_name_and_keeps_old_rules(): void
+    {
+        $from = Lot::factory()->create(['organisation_id' => $this->admin->organisation_id]);
+        $rate = fn (Lot $lot, string $name, int $fee, bool $active = true) => RateRule::factory()->create([
+            'vehicle_type_id' => VehicleType::factory()->create(['lot_id' => $lot->id, 'name' => $name, 'active' => $active])->id,
+            'first_fee' => $fee,
+        ]);
+        $rate($from, 'car', 45);
+        $rate($from, 'Bike', 10);
+        $rate($from, 'Van', 60);
+        $rate($from, 'Bus', 90, active: false);
+        $oldCar = $rate($this->lot, 'Car', 30);
+        $sameBike = $rate($this->lot, 'Bike', 10);
+        $rate($this->lot, 'Auto', 20);
+
+        $this->actingAs($this->admin)->post("/branches/{$this->lot->id}/copy-rates", ['from' => $from->id])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', "Rates copied from {$from->name}: 1 changed, 1 added.");
+
+        $this->travel(1)->seconds();
+        $fees = $this->lot->vehicleTypes()->with('currentRateRule')->get()->mapWithKeys(fn ($t) => [$t->name => $t->currentRateRule->first_fee]);
+        $this->assertEquals(['Car' => '45.00', 'Bike' => '10.00', 'Auto' => '20.00', 'Van' => '60.00'], $fees->all());
+        $this->assertSame('30.00', $oldCar->refresh()->first_fee);
+        $this->assertSame(2, $oldCar->vehicleType->rateRules()->count());
+        $this->assertSame(1, $sameBike->vehicleType->rateRules()->count());
+        $this->assertDatabaseHas('audit_logs', ['action' => 'rate_rule.changed', 'subject_id' => $oldCar->vehicle_type_id]);
+        $this->assertSame(4, $from->rateRules()->count());
+
+        // Copying again changes nothing.
+        $this->actingAs($this->admin)->post("/branches/{$this->lot->id}/copy-rates", ['from' => $from->id]);
+        $this->assertSame(5, $this->lot->rateRules()->count());
+    }
+
+    public function test_rates_can_only_be_copied_between_the_admins_own_branches(): void
+    {
+        $foreign = Lot::factory()->create();
+        $empty = Lot::factory()->create(['organisation_id' => $this->admin->organisation_id]);
+        $this->actingAs($this->admin);
+
+        foreach ([$foreign->id, $this->lot->id, $empty->id, null] as $from) {
+            $this->post("/branches/{$this->lot->id}/copy-rates", ['from' => $from])->assertSessionHasErrors('from');
+        }
+        $this->post("/branches/{$foreign->id}/copy-rates", ['from' => $this->lot->id])->assertNotFound();
     }
 }
