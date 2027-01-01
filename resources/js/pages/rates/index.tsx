@@ -4,6 +4,7 @@ import { FormField } from '@/components/form-field';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { RuleSummary } from '@/components/rule-summary';
+import { TryStay, type Stay } from '@/components/try-stay';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -17,6 +18,7 @@ interface Props {
     branches: { id: number; name: string }[];
     branch: { id: number; name: string };
     vehicleTypes: VehicleTypeWithRate[];
+    stay: Stay | null;
 }
 
 function RateEditor({ type, onDone }: { type: VehicleTypeWithRate; onDone: () => void }) {
@@ -150,7 +152,7 @@ function RenameForm({ type, onDone }: { type: VehicleTypeWithRate; onDone: () =>
     );
 }
 
-export default function RatesIndex({ branches, branch, vehicleTypes }: Props) {
+export default function RatesIndex({ branches, branch, vehicleTypes, stay }: Props) {
     const [editing, setEditing] = useState<number | null>(null);
     const [renaming, setRenaming] = useState<number | null>(null);
     const [confirming, setConfirming] = useState<VehicleTypeWithRate | null>(null);
@@ -177,6 +179,8 @@ export default function RatesIndex({ branches, branch, vehicleTypes }: Props) {
                 description="Set what each vehicle type pays at this branch."
                 actions={<BranchPicker branches={branches} value={branch.id} allowAll={false} routeName="rates.index" />}
             />
+
+            {vehicleTypes.length > 0 && <TryStay key={branch.id} branchId={branch.id} stay={stay} />}
 
             <InputError message={orderError} />
             <div className="grid gap-4">

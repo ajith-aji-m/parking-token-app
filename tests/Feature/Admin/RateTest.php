@@ -40,4 +40,28 @@ class RateTest extends AdminTestCase
 
         $this->assertDatabaseHas('vehicle_types', ['lot_id' => $this->lot->id, 'name' => 'Mini truck']);
     }
+
+    public function test_try_a_stay_shows_the_fee_for_each_switched_on_type(): void
+    {
+        $car = VehicleType::factory()->create(['lot_id' => $this->lot->id, 'name' => 'Car', 'sort_order' => 0]);
+        RateRule::factory()->create(['vehicle_type_id' => $car->id]);
+        VehicleType::factory()->create(['lot_id' => $this->lot->id, 'name' => 'Van', 'sort_order' => 1]);
+        VehicleType::factory()->create(['lot_id' => $this->lot->id, 'name' => 'Heavy', 'sort_order' => 2, 'active' => false]);
+
+        $this->actingAs($this->admin)->get("/rates?branch={$this->lot->id}&hours=3&minutes=20")
+            ->assertInertia(fn ($page) => $page
+                ->where('stay.label', '3 h 20 min')
+                ->has('stay.fees', 2)
+                ->where('stay.fees.0.fee', 50) // 30 + 2 x 10
+                ->where('stay.fees.1.name', 'Van')
+                ->where('stay.fees.1.fee', null));
+    }
+
+    public function test_a_missing_or_bad_stay_is_ignored(): void
+    {
+        foreach (['', '&hours=-1&minutes=0', '&hours=1&minutes=75', '&hours=abc&minutes=0', '&hours[]=1&minutes=0'] as $query) {
+            $this->actingAs($this->admin)->get("/rates?branch={$this->lot->id}{$query}")
+                ->assertOk()->assertInertia(fn ($page) => $page->where('stay', null));
+        }
+    }
 }

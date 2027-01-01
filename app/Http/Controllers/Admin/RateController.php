@@ -10,6 +10,8 @@ use App\Services\AuditLogger;
 use App\Services\FeeCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -28,7 +30,8 @@ class RateController extends AdminController
         $lot = Lot::findOrFail($request->integer('branch') ?: $branches[0]->id);
         $this->authorizeLot($request, $lot);
 
-        $types = $lot->vehicleTypes()->with('currentRateRule')->get()->map(fn (VehicleType $t) => [
+        $types = $lot->vehicleTypes()->with('currentRateRule')->get();
+        $rows = $types->map(fn (VehicleType $t) => [
             ...$t->only(['id', 'name', 'sort_order', 'active']),
             'current_rate_rule' => $t->currentRateRule,
             'preview' => $t->currentRateRule ? $this->fees->preview($t->currentRateRule) : [],
@@ -37,8 +40,38 @@ class RateController extends AdminController
         return Inertia::render('rates/index', [
             'branches' => $branches,
             'branch' => $lot->only(['id', 'name']),
-            'vehicleTypes' => $types,
+            'vehicleTypes' => $rows,
+            'stay' => $this->stay($request, $types),
         ]);
+    }
+
+    /**
+     * "Try a stay": what each switched-on type would pay now for ?hours=&minutes=.
+     *
+     * @param  Collection<int, VehicleType>  $types
+     */
+    private function stay(Request $request, Collection $types): ?array
+    {
+        $input = Validator::make($request->query(), [
+            'hours' => ['required', 'integer', 'between:0,720'],
+            'minutes' => ['required', 'integer', 'between:0,59'],
+        ]);
+        if ($input->fails()) {
+            return null; // not asked for, or a hand-edited link
+        }
+
+        [$hours, $minutes] = [$request->integer('hours'), $request->integer('minutes')];
+        $total = $hours * 60 + $minutes;
+
+        return [
+            'hours' => $hours,
+            'minutes' => $minutes,
+            'label' => $this->fees->label($total),
+            'fees' => $types->where('active', true)->map(fn (VehicleType $t) => [
+                ...$t->only(['id', 'name']),
+                'fee' => $t->currentRateRule ? $this->fees->calculate($t->currentRateRule, $total) : null,
+            ])->values(),
+        ];
     }
 
     /**

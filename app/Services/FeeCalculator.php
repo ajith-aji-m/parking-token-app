@@ -69,6 +69,6 @@ class FeeCalculator
         $h = intdiv($minutes, 60);
         $m = $minutes % 60;
 
-        return trim(($h ? "{$h} h " : '').($m ? "{$m} min" : ''));
+        return trim(($h ? "{$h} h " : '').($m || ! $h ? "{$m} min" : ''));
     }
 }

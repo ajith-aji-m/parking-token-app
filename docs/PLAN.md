@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M4.5** "Try a stay" box on the Rates page.
+Current focus: **M4.6** Copy all rates from one branch to another.
 
 ---
 
@@ -51,7 +51,7 @@ Depends on: M2
 - [x] M4.2 Fee preview for sample stays on each rate (2026-12-30)
 - [x] M4.3 Add a vehicle type to a branch (2026-12-30)
 - [x] M4.4 Rename, reorder and switch off a vehicle type (switched-off types vanish from the gate app, history stays). (2027-01-01: move up and down, rename, switch off with a confirm step and on, all on the Rates page; `VehicleTypeService`, audited; `VehicleType::active()` is what the gate offers; 6 tests)
-- [ ] M4.5 "Try a stay" box on the Rates page: type hours and minutes, see the fee from the server's `FeeCalculator`.
+- [x] M4.5 "Try a stay" box on the Rates page: type hours and minutes, see the fee from the server's `FeeCalculator`. (2027-01-01: one box shows the fee for every switched-on type; partial reload of `stay` from `?hours=&minutes=`, up to 720 h; 2 tests)
 - [ ] M4.6 Copy all rates from one branch to another.
 
 ## M5 Visits (entries and exits)
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M4.5 "Try a stay" box on the Rates page. 87 tests pass.
 - 2027-01-01: M4.4 Rename, reorder and switch off vehicle types on the Rates page. 85 tests pass.
 - 2027-01-01: M3.4 Switching off an attendant with an open shift also ends the shift. 79 tests pass.
 - 2026-12-30: M3.3 Attendant activity report (entries, exits, cash, UPI, signed-in time). 75 tests pass.
