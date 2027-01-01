@@ -26,7 +26,7 @@ interface Props {
     };
     ticketUrl: string;
     branch: { id: number; name: string; timezone: string };
-    costSoFar: { minutes: number; fee: number | null; lines: { label: string; amount: number }[] } | null;
+    costSoFar: { minutes: number; fee: number | null; paid: number; due: number | null; lines: { label: string; amount: number }[] } | null;
     payments: { id: string; amount: string; method: PaymentMethod; ref_no: string | null; paid_at: string; user: string | null }[];
     audit: {
         id: number;
@@ -68,7 +68,9 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export default function VisitShow({ visit, branch, ticketUrl, costSoFar, payments, audit }: Props) {
-    usePoll(60_000, { only: ['costSoFar'] }, { autoStart: costSoFar !== null });
+    usePoll(60_000, { only: ['costSoFar', 'payments'] }, { autoStart: costSoFar !== null });
+    const paid = payments.reduce((sum, p) => sum + Number(p.amount), 0);
+    const overpaid = visit.status === 'inside' ? 0 : paid - Number(visit.fee ?? 0);
     const time = (iso: string) => formatTime(iso, branch.timezone);
 
     return (
@@ -134,6 +136,18 @@ export default function VisitShow({ visit, branch, ticketUrl, costSoFar, payment
                                     <dt>Fee now</dt>
                                     <dd className="tabular-nums">{formatRupees(costSoFar.fee)}</dd>
                                 </div>
+                                {costSoFar.paid > 0 && (
+                                    <>
+                                        <div className="flex justify-between gap-4 py-1">
+                                            <dt>Already paid</dt>
+                                            <dd className="tabular-nums">{formatRupees(costSoFar.paid)}</dd>
+                                        </div>
+                                        <div className="flex justify-between gap-4 font-semibold">
+                                            <dt>Left to pay</dt>
+                                            <dd className="tabular-nums">{formatRupees(costSoFar.due ?? 0)}</dd>
+                                        </div>
+                                    </>
+                                )}
                             </dl>
                         )}
                     </div>
@@ -158,6 +172,11 @@ export default function VisitShow({ visit, branch, ticketUrl, costSoFar, payment
                                 </li>
                             ))}
                         </ul>
+                    )}
+                    {overpaid > 0.005 && (
+                        <p role="status" className="border-t px-4 py-3 text-sm">
+                            {formatRupees(overpaid)} more than the fee was paid. Give it back to the driver; online payments are refunded in Razorpay.
+                        </p>
                     )}
                 </Panel>
 

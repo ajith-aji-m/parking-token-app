@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\VehicleTypeController;
 use App\Http\Controllers\Admin\VisitController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketPaymentController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -20,6 +21,12 @@ Route::get('/', fn () => auth()->check() ? to_route('dashboard') : Inertia::rend
 
 // The QR on a ticket opens this, without signing in.
 Route::get('t/{visit}', TicketController::class)->name('ticket')->whereUuid('visit')->middleware('throttle:ticket');
+// Called by the ticket page and by Razorpay, which have no session. Signatures protect them instead.
+Route::withoutMiddleware('web')->group(function () {
+    Route::post('t/{visit}/order', [TicketPaymentController::class, 'order'])->name('ticket.order')->whereUuid('visit')->middleware('throttle:ticket');
+    Route::post('t/{visit}/verify', [TicketPaymentController::class, 'verify'])->name('ticket.verify')->whereUuid('visit')->middleware('throttle:ticket');
+    Route::post('webhooks/payments', [TicketPaymentController::class, 'webhook'])->name('webhooks.payments');
+});
 
 // Admin web app. Attendants never sign in here; they use the mobile app.
 Route::middleware(['auth', 'admin'])->group(function () {

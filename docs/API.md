@@ -206,12 +206,14 @@ For a vehicle this phone didn't let in. Only the attendant's own branch is searc
     "cost": {
         "minutes": 180,
         "fee": 40,
+        "paid": 30,
+        "due": 10,
         "lines": [{ "label": "First 2 h", "amount": 30 }, { "label": "1 extra hour at ₹10", "amount": 10 }]
     }
 }
 ```
 
-`status` is `inside`, `exited`, `closed_no_exit` or `cancelled`. `cost.fee` is `null` when the vehicle type has no rate. `404` if nothing is found.
+`status` is `inside`, `exited`, `closed_no_exit` or `cancelled`. `cost.paid` is what the driver already paid from the ticket page, and `cost.due` is what is left to take. `cost.fee` and `cost.due` are `null` when the vehicle type has no rate. `404` if nothing is found.
 
 ## Gate: shifts
 

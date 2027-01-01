@@ -211,7 +211,23 @@ sudo supervisorctl reread && sudo supervisorctl update && sudo supervisorctl sta
 
 It removes report files that are a week old.
 
-## 7. Check it
+## 7. Paying from the ticket page (optional)
+
+Without these keys the ticket page only shows the amount. In the [Razorpay dashboard](https://dashboard.razorpay.com), in live mode:
+
+1. Create an API key. Check that payments are captured automatically (the default), or they are sent back after a few days.
+2. Add a webhook to `https://parking.example.com/webhooks/payments` for the event `order.paid`, with a long random secret. Without it, a payment is missed if the driver closes the page too early.
+
+```dotenv
+RAZORPAY_KEY_ID=rzp_live_...
+RAZORPAY_KEY_SECRET=...
+RAZORPAY_WEBHOOK_SECRET=...
+RAZORPAY_ORGANISATION_ID=1              # whose tickets can be paid: the id in the organisations table
+```
+
+Run `php artisan optimize`, then pay a small ticket yourself and look for it under Payments. The keys belong to one business, so its money never mixes with that of others who sign up. Refunds are made in Razorpay and don't show in the app yet.
+
+## 8. Check it
 
 - `https://parking.example.com/up` answers 200.
 - Sign up, add a branch and open Today. The "Live" dot turns green; if not, check `supervisorctl status` and the browser's console.

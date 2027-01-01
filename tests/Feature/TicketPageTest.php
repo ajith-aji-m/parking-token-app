@@ -31,7 +31,7 @@ class TicketPageTest extends GateTestCase
         $this->get($this->url())->assertOk()
             ->assertSee(['Central Station Lot', 'Amount due now', '₹40', 'Parked for 3 h', 'First 2 h', 'TN01AB1234', 'A1-0001', '10 Jan, 8:30 am'])
             ->assertHeader('X-Robots-Tag', 'noindex')
-            ->assertHeader('Referrer-Policy', 'no-referrer');
+            ->assertHeader('Referrer-Policy', 'strict-origin');
 
         $this->travel(61)->minutes();
         $this->get($this->url())->assertSee('₹60')->assertSee('Parked for 4 h 1 min');

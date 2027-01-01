@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: nothing can start without a decision. M12.1 waits for a GitHub permission, M10.2 for a choice of payment gateway. M11 is a separate Android project.
+Current focus: **M10.3** Exit scan shows Paid or the extra amount. M12.1 waits for a GitHub permission.
 
 ---
 
@@ -108,7 +108,7 @@ Starts at: new public route `/t/{visit}` (signed URL)
 Depends on: M6, M8
 
 - [x] M10.1 Public ticket page: time in, time so far, amount due now. Signed URL, no login. (2027-01-01: `/t/{visit}?s=…` signed with a key per branch that phones get in their config, so QR codes work offline; refreshes every minute; linked from the visit page, 4 tests)
-- [ ] M10.2 Pay by UPI through a payment gateway (pick provider first; check fees), webhook marks the visit paid.
+- [x] M10.2 Pay by UPI through a payment gateway (pick provider first; check fees), webhook marks the visit paid. (2027-01-01: Razorpay Checkout on the ticket page, UPI only: the server sets the amount, checks the signature, and a signed webhook covers a closed page; an exit takes only what is left. Keys in `.env`, for one business. Tried in test mode with the mock bank; the webhook still needs a public address, 9 tests)
 - [ ] M10.3 Exit scan shows Paid, or only the extra amount if the driver stayed longer.
 
 ## M11 Android gate app
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M10.2 Pay from the ticket page with Razorpay. 212 tests pass.
 - 2027-01-01: M12.4 Deploy guide. 203 tests pass.
 - 2027-01-01: M12.3 Branches and rate rules cached. 203 tests pass.
 - 2027-01-01: M12.2 Query-count tests for every page. 198 tests pass.

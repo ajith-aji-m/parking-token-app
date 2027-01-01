@@ -108,6 +108,7 @@ organisations 1─* audit_logs
 | `rate_rules` | Never edited in place. A new rule gets `valid_from = now()`; a visit is priced by the newest rule with `valid_from <= entry_at`. |
 | `visits` | UUID made on the phone. `plate` (confirmed) and `plate_raw` (what the reader saw), token, who and when for entry and exit, `minutes`, `fee`, `status` (`inside`, `exited`, `closed_no_exit`, `cancelled`), close fields, `synced_at`. |
 | `payments` | UUID. Separate from visits so part payments and refunds work later. `method`: `cash`, `upi`, `online`. Linked to the attendant's open shift. |
+| `online_orders` | One Razorpay order per try to pay from a ticket page: visit, amount, order id, `paid_at`. |
 | `shifts` | Shift cash check: `cash_expected` (sum of cash payments), `cash_handed_over`, `upi_total`, `difference`, who checked it. |
 | `audit_logs` | Every plate edit, close, cancel, fee change and admin change, with a `reason` for changes to a visit. |
 
@@ -157,6 +158,8 @@ Each branch also has a presence channel, `branch.{id}`. Its active attendants jo
 - Admin changes to branches, attendants and rates are written to `audit_logs`.
 
 **Ticket page**: `/t/{visit}?s={signature}` is the only public page that shows a visit. `TicketLink` signs the visit id with the branch's `ticket_key`, which attendants' phones also hold so they can print links offline. A wrong signature and an unsynced ticket both return the same 404. It is rate limited, not cached and not indexed.
+
+**Paying from the ticket page**: `POST /t/{visit}/order` makes a Razorpay order for what is due now (the browser never sends an amount), Razorpay Checkout takes the payment, and `POST /t/{visit}/verify` checks Razorpay's signature against our own order. `POST /webhooks/payments` does the same from Razorpay's side if the page was closed. Both end in `OnlinePayments::record`, which locks the visit as an exit does and saves each payment once (`payments.gateway_ref` is unique). Online payments belong to no shift. Only `RazorpayGateway` talks to Razorpay. Its keys are in `.env` and belong to one business, `RAZORPAY_ORGANISATION_ID`; other businesses' tickets don't offer online payment.
 
 ## Mobile API and offline sync
 

@@ -105,14 +105,16 @@ class VisitService
                 'status' => VisitStatus::Exited,
             ]);
 
-            if ($fee > 0) {
+            // What the driver already paid from the ticket page isn't taken again.
+            $due = $this->due($visit, $fee);
+            if ($due > 0) {
                 $shift = $this->shifts->forPayment($attendant, $visit->lot_id, $exitAt);
                 Payment::create([
                     'id' => $paymentId,
                     'visit_id' => $visit->id,
                     'lot_id' => $visit->lot_id,
                     'shift_id' => $shift?->id,
-                    'amount' => $fee,
+                    'amount' => $due,
                     'method' => $method,
                     'user_id' => $attendant->id,
                     'paid_at' => $exitAt,
@@ -122,7 +124,7 @@ class VisitService
                 }
             }
 
-            event(LotActivity::fromVisit($visit, 'exit', $fee, $method->value));
+            event(LotActivity::fromVisit($visit, 'exit', $due, $method->value));
 
             return $visit;
         });
@@ -189,7 +191,7 @@ class VisitService
     /**
      * What an open ticket would cost if the vehicle left now. Nothing is saved.
      *
-     * @return array{minutes: int, fee: float|null, lines: list<array{label: string, amount: float}>}|null
+     * @return array{minutes: int, fee: float|null, paid: float, due: float|null, lines: list<array{label: string, amount: float}>}|null
      */
     public function costSoFar(Visit $visit): ?array
     {
@@ -200,11 +202,26 @@ class VisitService
         $minutes = $this->minutesInside($visit, now());
         $rule = $this->ruleFor($visit);
 
+        $fee = $rule ? $this->fees->calculate($rule, $minutes) : null;
+
         return [
             'minutes' => $minutes,
-            'fee' => $rule ? $this->fees->calculate($rule, $minutes) : null,
+            'fee' => $fee,
+            'paid' => $this->paid($visit),
+            'due' => $fee === null ? null : $this->due($visit, $fee),
             'lines' => $rule ? $this->fees->breakdown($rule, $minutes) : [],
         ];
+    }
+
+    /** Everything received for the visit so far. */
+    public function paid(Visit $visit): float
+    {
+        return (float) $visit->payments()->sum('amount');
+    }
+
+    private function due(Visit $visit, float $fee): float
+    {
+        return max(0.0, round($fee - $this->paid($visit), 2));
     }
 
     public function minutesInside(Visit $visit, Carbon $until): int
