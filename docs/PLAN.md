@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M9.4** Audit log page (in progress).
+Current focus: **M12.1** GitHub Actions. M10.2 waits for a choice of payment gateway, and M10.3 builds on it.
 
 ---
 
@@ -107,7 +107,7 @@ Depends on: M5, M6
 Starts at: new public route `/t/{visit}` (signed URL)
 Depends on: M6, M8
 
-- [ ] M10.1 Public ticket page: time in, time so far, amount due now. Signed URL, no login.
+- [x] M10.1 Public ticket page: time in, time so far, amount due now. Signed URL, no login. (2027-01-01: `/t/{visit}?s=…` signed with a key per branch that phones get in their config, so QR codes work offline; refreshes every minute; linked from the visit page, 4 tests)
 - [ ] M10.2 Pay by UPI through a payment gateway (pick provider first; check fees), webhook marks the visit paid.
 - [ ] M10.3 Exit scan shows Paid, or only the extra amount if the driver stayed longer.
 
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M10.1 Public ticket page. 175 tests pass.
 - 2027-01-01: M9.4 Audit log page. M9 done. 171 tests pass.
 - 2027-01-01: M9.3 Excel and PDF report export. 167 tests pass.
 - 2027-01-01: M9.2 Busiest hours and long stays. 163 tests pass.

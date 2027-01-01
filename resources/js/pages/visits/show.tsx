@@ -24,6 +24,7 @@ interface Props {
         exit_user: string | null;
         closed_by: string | null;
     };
+    ticketUrl: string;
     branch: { id: number; name: string; timezone: string };
     costSoFar: { minutes: number; fee: number | null; lines: { label: string; amount: number }[] } | null;
     payments: { id: string; amount: string; method: PaymentMethod; ref_no: string | null; paid_at: string; user: string | null }[];
@@ -66,7 +67,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-export default function VisitShow({ visit, branch, costSoFar, payments, audit }: Props) {
+export default function VisitShow({ visit, branch, ticketUrl, costSoFar, payments, audit }: Props) {
     usePoll(60_000, { only: ['costSoFar'] }, { autoStart: costSoFar !== null });
     const time = (iso: string) => formatTime(iso, branch.timezone);
 
@@ -90,6 +91,11 @@ export default function VisitShow({ visit, branch, costSoFar, payments, audit }:
                     <Detail label="Time in">{time(visit.entry_at)}</Detail>
                     <Detail label="Let in by">{visit.entry_user ?? 'Unknown'}</Detail>
                     {visit.plate_raw && <Detail label="Read by the camera">{visit.plate_raw}</Detail>}
+                    <Detail label="Driver's view">
+                        <a href={ticketUrl} target="_blank" rel="noreferrer" className="underline">
+                            Open ticket page
+                        </a>
+                    </Detail>
                     {visit.exit_at && (
                         <>
                             <Detail label="Time out">{time(visit.exit_at)}</Detail>

@@ -13,7 +13,10 @@ class GateConfig
     public function for(Lot $lot): array
     {
         return [
-            'branch' => $lot->only(['id', 'name', 'address', 'timezone', 'token_prefix', 'open_ticket_hours', 'auto_print', 'upi_id']),
+            'branch' => [
+                ...$lot->only(['id', 'name', 'address', 'timezone', 'token_prefix', 'open_ticket_hours', 'auto_print', 'upi_id', 'ticket_key']),
+                'ticket_url' => url('/t'),
+            ],
             'vehicle_types' => $lot->vehicleTypes()->active()->get(['id', 'name', 'sort_order'])->toArray(),
             'rate_rules' => $this->rules($lot),
             // Lets the phone notice that its clock is wrong.

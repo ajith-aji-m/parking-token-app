@@ -6,6 +6,7 @@ use App\Http\Requests\VisitHistoryRequest;
 use App\Models\AuditLog;
 use App\Models\Payment;
 use App\Models\Visit;
+use App\Services\TicketLink;
 use App\Services\VehiclesInside;
 use App\Services\VisitHistory;
 use App\Services\VisitService;
@@ -61,7 +62,7 @@ class VisitController extends AdminController
     }
 
     /** One visit with its payments and every change made to it. */
-    public function show(Request $request, Visit $visit, VisitService $visits): Response
+    public function show(Request $request, Visit $visit, VisitService $visits, TicketLink $links): Response
     {
         $this->authorizeLot($request, $visit->lot);
 
@@ -80,6 +81,7 @@ class VisitController extends AdminController
                 'closed_by' => $visit->closedBy?->name,
             ],
             'branch' => $visit->lot->only(['id', 'name', 'timezone']),
+            'ticketUrl' => $links->for($visit),
             'costSoFar' => $visits->costSoFar($visit),
             'payments' => $visit->payments->map(fn (Payment $p) => [
                 ...$p->only(['id', 'amount', 'method', 'ref_no', 'paid_at']),

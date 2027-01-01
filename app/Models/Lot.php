@@ -18,6 +18,13 @@ class Lot extends Model
         'open_ticket_hours', 'auto_print', 'upi_id', 'active',
     ];
 
+    protected $hidden = ['ticket_key'];
+
+    protected static function booted(): void
+    {
+        static::creating(fn (Lot $lot) => $lot->ticket_key ??= bin2hex(random_bytes(16)));
+    }
+
     protected function casts(): array
     {
         return [

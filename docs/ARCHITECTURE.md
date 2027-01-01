@@ -100,7 +100,7 @@ organisations 1─* audit_logs
 | Table | Purpose and key points |
 |---|---|
 | `organisations` | The admin's business. Every query in the admin app is scoped to the signed-in admin's `organisation_id`. |
-| `lots` | One branch / parking spot: capacity, time zone, `token_prefix`, `open_ticket_hours`, `auto_print`, `upi_id`, `active`. |
+| `lots` | One branch / parking spot: capacity, time zone, `token_prefix`, `open_ticket_hours`, `auto_print`, `upi_id`, `ticket_key` (signs ticket links, never shown in the admin app), `active`. |
 | `users` | Admins (email + password, web) and attendants (phone + 4-digit PIN hash, mobile). `role`, `active`, `lot_id`. |
 | `attendant_sessions` | One row per mobile login and logout, for duty hours. |
 | `vehicle_types` | Per branch, ordered: Bike, Car, Auto, Heavy plus any the admin adds. |
@@ -152,6 +152,8 @@ Each branch also has a presence channel, `branch.{id}`. Its active attendants jo
 - Every controller scopes reads and writes to the admin's organisation; a branch or attendant from another organisation returns 404.
 - PINs and passwords are hashed. Attendant PINs never leave the server.
 - Admin changes to branches, attendants and rates are written to `audit_logs`.
+
+**Ticket page**: `/t/{visit}?s={signature}` is the only public page that shows a visit. `TicketLink` signs the visit id with the branch's `ticket_key`, which attendants' phones also hold so they can print links offline. A wrong signature and an unsynced ticket both return the same 404. It is rate limited, not cached and not indexed.
 
 ## Mobile API and offline sync
 

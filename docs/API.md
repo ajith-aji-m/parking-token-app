@@ -72,7 +72,8 @@ Everything needed to issue tickets and price exits offline. Fetch it after sign-
 {
     "branch": {
         "id": 1, "name": "Central Station Lot", "address": "Platform 1 side", "timezone": "Asia/Kolkata",
-        "token_prefix": "A", "open_ticket_hours": 12, "auto_print": false, "upi_id": null
+        "token_prefix": "A", "open_ticket_hours": 12, "auto_print": false, "upi_id": null,
+        "ticket_key": "00112233445566778899aabbccddeeff", "ticket_url": "https://parking.example.com/t"
     },
     "vehicle_types": [{ "id": 1, "name": "Car", "sort_order": 0 }],
     "rate_rules": [
@@ -90,6 +91,8 @@ Everything needed to issue tickets and price exits offline. Fetch it after sign-
 - `rate_rules` are newest first. To price an exit, take the first rule for the vehicle type whose `valid_from` is not after the **entry** time. Older rules are included while a vehicle that came in under them is still inside. A type with no rule is free.
 - `open_ticket_hours` is the long-stay limit.
 - Compare `server_time` with the phone's clock and warn if they differ by more than a few minutes.
+
+**The ticket's QR.** It holds a link the driver can open to see the time and the amount due: `{ticket_url}/{visit id}?s={signature}`. The signature is the first 16 hex characters of the HMAC-SHA256 of the lower-case visit id, with `ticket_key` as the key (used as text, not decoded). With the key above, visit `0b8f3c1e-5d0a-4c55-9a53-1f6f5f0c7a01` gives `346d03e4dbfb6575`. When scanning at an exit, take the visit id from the link's path. Keep `ticket_key` in the phone's secure storage.
 
 **Working out a fee.** Minutes are whole minutes, rounded down. Up to `grace_minutes` is free.
 
