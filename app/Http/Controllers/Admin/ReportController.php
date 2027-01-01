@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Services\PaymentReport;
+use App\Services\StayReport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -14,8 +15,8 @@ class ReportController extends AdminController
     /** The longest range for each grouping, in that unit. */
     private const LIMITS = ['day' => 92, 'month' => 24];
 
-    /** Money collected per day or month and branch. Shows the last 30 days, or 12 months, unless asked otherwise. */
-    public function index(Request $request, PaymentReport $payments): Response
+    /** Money collected per day or month and branch, busiest hours and long stays. Shows the last 30 days, or 12 months, unless asked otherwise. */
+    public function index(Request $request, PaymentReport $payments, StayReport $stays): Response
     {
         $data = $request->validate([
             'branch' => ['nullable', 'integer'],
@@ -32,6 +33,8 @@ class ReportController extends AdminController
 
         return Inertia::render('reports/index', [
             'rows' => $payments->totals($lotIds, $first, $end, $by),
+            'hours' => $stays->entriesByHour($lotIds, $first, $end),
+            'longStays' => $stays->longStays($lotIds, $first, $end),
             'periods' => $this->periods($first, $end, $by),
             'branches' => $lots->map->only(['id', 'name']),
             'filters' => [

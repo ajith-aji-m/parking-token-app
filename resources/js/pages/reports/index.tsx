@@ -2,20 +2,37 @@ import { AdminPage } from '@/components/admin-page';
 import { ColumnChart } from '@/components/column-chart';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
+import { Pagination } from '@/components/pagination';
+import { PlateLink } from '@/components/plate-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { formatDay, formatMonth, formatRupees, formatRupeesExact, formatShortDay } from '@/lib/format';
-import { type SharedData } from '@/types';
+import { formatDay, formatHour, formatMinutes, formatMonth, formatRupees, formatRupeesExact, formatShortDay, formatTime } from '@/lib/format';
+import { visitStatusLabels, type VisitStatus } from '@/lib/visits';
+import { type Paginated, type SharedData } from '@/types';
 import { router, usePage } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
 
 type Row = { period: string; branch_id: number; branch: string; payments: number; cash: string; upi: string; total: string };
+type LongStay = {
+    id: string;
+    plate: string;
+    entry_at: string;
+    status: VisitStatus;
+    fee: string | null;
+    branch: string;
+    timezone: string;
+    open_ticket_hours: number;
+    vehicle_type: string;
+    minutes: number;
+};
 type Sums = { payments: number; cash: number; upi: number; total: number };
 
 interface Props {
     rows: Row[];
     periods: string[];
+    hours: number[];
+    longStays: Paginated<LongStay>;
     branches: { id: number; name: string }[];
     filters: { branch: number | null; by: 'day' | 'month'; from: string; to: string };
     limits: { day: number; month: number };
@@ -69,7 +86,7 @@ function MoneyHead({ first }: { first: string[] }) {
     );
 }
 
-export default function Reports({ rows, periods, branches, filters, limits }: Props) {
+export default function Reports({ rows, periods, hours, longStays, branches, filters, limits }: Props) {
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [form, setForm] = useState({ branch: filters.branch ? String(filters.branch) : '', by: filters.by, from: filters.from, to: filters.to });
     const set = (field: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [field]: e.target.value });
@@ -78,6 +95,8 @@ export default function Reports({ rows, periods, branches, filters, limits }: Pr
     const periodName = (p: string) => (monthly ? formatMonth(p) : formatDay(p));
     const byBranch = branches.map((b) => ({ ...b, sums: sum(rows.filter((r) => r.branch_id === b.id)) })).filter((b) => b.sums.payments > 0);
     const all = sum(rows);
+    const entries = hours.reduce((a, b) => a + b, 0);
+    const busiest = hours.indexOf(Math.max(...hours));
 
     const apply: FormEventHandler = (e) => {
         e.preventDefault();
@@ -89,7 +108,7 @@ export default function Reports({ rows, periods, branches, filters, limits }: Pr
         <AdminPage title="Reports" breadcrumbs={[{ title: 'Reports', href: '/reports' }]}>
             <PageHeader
                 title="Reports"
-                description={`What each branch collected, for up to ${limits.day} days or ${limits.month} months. Months are always whole months.`}
+                description={`Money, busiest hours and long stays, for up to ${limits.day} days or ${limits.month} months. Months are always whole months.`}
             />
 
             <form onSubmit={apply} className="bg-card flex flex-wrap items-end gap-3 rounded-xl border p-4">
@@ -194,6 +213,78 @@ export default function Reports({ rows, periods, branches, filters, limits }: Pr
                     </section>
                 </>
             )}
+
+            <section aria-labelledby="hours-heading" className="bg-card rounded-xl border p-4">
+                <h2 id="hours-heading" className="text-base font-semibold">
+                    Busiest hours
+                </h2>
+                {entries === 0 ? (
+                    <p className="text-muted-foreground py-8 text-center text-sm">No vehicles came in during this time.</p>
+                ) : (
+                    <>
+                        <p className="text-muted-foreground mb-3 text-sm">
+                            {entries} vehicles came in. The busiest hour was {formatHour(busiest)} to {formatHour((busiest + 1) % 24)}, with{' '}
+                            {hours[busiest]}.
+                        </p>
+                        <ColumnChart
+                            label="Vehicles that came in, by hour of the day"
+                            series={[{ label: 'came in', color: 'var(--chart-1)' }]}
+                            format={(n) => n.toLocaleString('en-IN')}
+                            points={hours.map((n, h) => ({
+                                key: String(h),
+                                label: formatHour(h),
+                                title: `${formatHour(h)} to ${formatHour((h + 1) % 24)}`,
+                                values: [n],
+                            }))}
+                        />
+                    </>
+                )}
+            </section>
+
+            <section aria-labelledby="stays-heading" className="space-y-3">
+                <h2 id="stays-heading" className="text-base font-semibold">
+                    Long stays
+                </h2>
+                <div className="bg-card overflow-x-auto rounded-xl border">
+                    <table className="w-full text-sm">
+                        <thead className="text-muted-foreground border-b text-left">
+                            <tr>
+                                <th className="px-4 py-3 font-medium">Plate</th>
+                                <th className="px-4 py-3 font-medium">Branch</th>
+                                <th className="px-4 py-3 font-medium">Time in</th>
+                                <th className="px-4 py-3 font-medium">Status</th>
+                                <th className="px-4 py-3 text-right font-medium">Stayed</th>
+                                <th className="px-4 py-3 text-right font-medium">Limit</th>
+                                <th className="px-4 py-3 text-right font-medium">Fee</th>
+                            </tr>
+                        </thead>
+                        <tbody className="divide-y">
+                            {longStays.data.length === 0 && (
+                                <tr>
+                                    <td colSpan={7} className="text-muted-foreground px-4 py-8 text-center">
+                                        No vehicle that came in during this time stayed past its branch&apos;s limit.
+                                    </td>
+                                </tr>
+                            )}
+                            {longStays.data.map((v) => (
+                                <tr key={v.id}>
+                                    <td className="px-4 py-3">
+                                        <PlateLink id={v.id} plate={v.plate} />
+                                        <div className="text-muted-foreground text-xs">{v.vehicle_type}</div>
+                                    </td>
+                                    <td className="px-4 py-3">{v.branch}</td>
+                                    <td className="px-4 py-3 whitespace-nowrap tabular-nums">{formatTime(v.entry_at, v.timezone)}</td>
+                                    <td className="px-4 py-3 whitespace-nowrap">{visitStatusLabels[v.status]}</td>
+                                    <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">{formatMinutes(v.minutes)}</td>
+                                    <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">{v.open_ticket_hours} h</td>
+                                    <td className="px-4 py-3 text-right tabular-nums">{v.fee ? formatRupeesExact(v.fee) : '–'}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <Pagination page={longStays} />
+            </section>
         </AdminPage>
     );
 }

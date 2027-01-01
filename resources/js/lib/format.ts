@@ -22,6 +22,9 @@ export const formatShortDay = (day: string) =>
 export const formatMonth = (month: string) =>
     new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', month: 'short', year: 'numeric' });
 
+/** 0 -> "12 am", 15 -> "3 pm". */
+export const formatHour = (hour: number) => `${hour % 12 || 12} ${hour < 12 ? 'am' : 'pm'}`;
+
 /** 330 -> "5 h 30 min", 0 -> "0 min". */
 export const formatMinutes = (minutes: number) => {
     const h = Math.floor(minutes / 60);

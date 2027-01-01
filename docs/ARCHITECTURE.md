@@ -55,6 +55,7 @@ How the parking token backend and admin web app are built, and how the mobile ga
 - **OwnerAccess**: owner sign-in for the app, limited to 5 tries a minute per email and network.
 - **VisitHistory**: visits by plate prefix, time-in range, branch and status, newest first.
 - **PaymentReport**: payments in a date range, and totals per day or month and branch, where a day is the branch's own day.
+- **StayReport**: entries by hour of the branch's day, and stays past each branch's limit. Cancelled entries don't count.
 - **AuditLogger**: one row per change, with who, what field, old and new value.
 - **AttendantActivityReport**: per attendant and time range, vehicles entered and exited, cash and UPI collected, and minutes signed in (each session clipped to the range). One grouped query per figure for all matching attendants; only the attendant list is paginated. Days are midnight to midnight in the branch's time zone.
 - Visit and payment times are converted to UTC before saving, because Eloquent drops a Carbon's offset when it writes a timestamp.
