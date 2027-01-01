@@ -82,8 +82,18 @@ class ShiftService
         }
     }
 
-    /** @return array{cash_expected: string, upi_total: string} */
-    private function totals(Shift $shift): array
+    /** End a shift and record its cash in one step, so a shift never ends without its count. */
+    public function endWithCash(Shift $shift, User $by, string|float $cash): Shift
+    {
+        return DB::transaction(fn () => $this->recordCash($this->end($shift, $by), $by, $cash));
+    }
+
+    /**
+     * What the shift's payments add up to now.
+     *
+     * @return array{cash_expected: string, upi_total: string}
+     */
+    public function totals(Shift $shift): array
     {
         $totals = $shift->payments()->toBase()
             ->selectRaw('coalesce(sum(amount) filter (where method = ?), 0) as cash', [PaymentMethod::Cash->value])

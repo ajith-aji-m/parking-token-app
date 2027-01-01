@@ -157,7 +157,7 @@ Each branch also has a presence channel, `branch.{id}`. Its active attendants jo
   - Rows are accepted for the attendant's branch, or the one they were signed in to at the time.
   - Someone switched off can't sync. To get what is left on their phone, switch them on, let it sync and switch them off again.
 - **Lookup**: `GET /api/visits/lookup` finds an open visit by plate, or any visit by the QR's UUID, for exits at another gate of the same branch. (Done)
-- **Shifts**: start and end a shift; ending returns the cash the attendant should hand over.
+- **Shifts**: `GET /api/shift` is the open shift with its totals so far, `POST /api/shifts` starts one, and `POST /api/shifts/{id}/end` ends it with the cash handed over and returns the difference. The phone should sync before ending a shift. (Done)
 - Rate limits per device, and every API route checks that the attendant's branch matches the visit's branch.
 
 ## Frontend
