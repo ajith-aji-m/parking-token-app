@@ -9,6 +9,9 @@ use Illuminate\Http\Request;
 
 abstract class AdminController extends Controller
 {
+    /** Used when a page covers branches in general, not one branch. */
+    protected const DEFAULT_TIMEZONE = 'Asia/Kolkata';
+
     protected function organisation(Request $request): Organisation
     {
         return $request->user()->organisation;

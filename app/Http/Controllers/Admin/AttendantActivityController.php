@@ -13,8 +13,6 @@ use Inertia\Response;
 
 class AttendantActivityController extends AdminController
 {
-    private const DEFAULT_TIMEZONE = 'Asia/Kolkata';
-
     public function __invoke(Request $request, AttendantActivityReport $report): Response
     {
         $orgId = $request->user()->organisation_id;
