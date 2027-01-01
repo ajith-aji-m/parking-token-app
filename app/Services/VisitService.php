@@ -162,6 +162,27 @@ class VisitService
             ->first();
     }
 
+    /**
+     * What an open ticket would cost if the vehicle left now. Nothing is saved.
+     *
+     * @return array{minutes: int, fee: float|null, lines: list<array{label: string, amount: float}>}|null
+     */
+    public function costSoFar(Visit $visit): ?array
+    {
+        if ($visit->status !== VisitStatus::Inside) {
+            return null;
+        }
+
+        $minutes = $this->minutesInside($visit, now());
+        $rule = $this->ruleFor($visit);
+
+        return [
+            'minutes' => $minutes,
+            'fee' => $rule ? $this->fees->calculate($rule, $minutes) : null,
+            'lines' => $rule ? $this->fees->breakdown($rule, $minutes) : [],
+        ];
+    }
+
     public function minutesInside(Visit $visit, Carbon $until): int
     {
         return (int) max(0, $visit->entry_at->diffInMinutes($until));

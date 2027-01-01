@@ -82,7 +82,7 @@ class VisitController extends AdminController
     }
 
     /** One visit with its payments and every change made to it. */
-    public function show(Request $request, Visit $visit): Response
+    public function show(Request $request, Visit $visit, VisitService $visits): Response
     {
         $this->authorizeLot($request, $visit->lot);
 
@@ -101,6 +101,7 @@ class VisitController extends AdminController
                 'closed_by' => $visit->closedBy?->name,
             ],
             'branch' => $visit->lot->only(['id', 'name', 'timezone']),
+            'costSoFar' => $visits->costSoFar($visit),
             'payments' => $visit->payments->map(fn (Payment $p) => [
                 ...$p->only(['id', 'amount', 'method', 'ref_no', 'paid_at']),
                 'user' => $p->user?->name,

@@ -3,6 +3,7 @@ import { PageHeader } from '@/components/page-header';
 import { VisitActions } from '@/components/visit-actions';
 import { formatMinutes, formatRupees, formatTime } from '@/lib/format';
 import { paymentMethodLabels, visitStatusLabels, type PaymentMethod, type VisitStatus } from '@/lib/visits';
+import { usePoll } from '@inertiajs/react';
 import { type ReactNode } from 'react';
 
 interface Props {
@@ -24,6 +25,7 @@ interface Props {
         closed_by: string | null;
     };
     branch: { id: number; name: string; timezone: string };
+    costSoFar: { minutes: number; fee: number | null; lines: { label: string; amount: number }[] } | null;
     payments: { id: string; amount: string; method: PaymentMethod; ref_no: string | null; paid_at: string; user: string | null }[];
     audit: {
         id: number;
@@ -62,7 +64,8 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
     );
 }
 
-export default function VisitShow({ visit, branch, payments, audit }: Props) {
+export default function VisitShow({ visit, branch, costSoFar, payments, audit }: Props) {
+    usePoll(60_000, { only: ['costSoFar'] }, { autoStart: costSoFar !== null });
     const time = (iso: string) => formatTime(iso, branch.timezone);
 
     return (
@@ -102,6 +105,32 @@ export default function VisitShow({ visit, branch, payments, audit }: Props) {
                     )}
                 </dl>
             </Panel>
+
+            {costSoFar && (
+                <Panel title="If it left now">
+                    <div className="p-4 text-sm">
+                        <p className="text-muted-foreground">
+                            Inside for {formatMinutes(costSoFar.minutes)}. This is only a calculation: nothing is charged or saved.
+                        </p>
+                        {costSoFar.fee === null ? (
+                            <p className="mt-3">No rate was set for {visit.vehicle_type} when it came in, so it would leave with no charge.</p>
+                        ) : (
+                            <dl className="mt-3 max-w-sm">
+                                {costSoFar.lines.map((line) => (
+                                    <div key={line.label} className="flex justify-between gap-4 py-1">
+                                        <dt>{line.label}</dt>
+                                        <dd className="tabular-nums">{formatRupees(line.amount)}</dd>
+                                    </div>
+                                ))}
+                                <div className="mt-1 flex justify-between gap-4 border-t pt-2 font-semibold">
+                                    <dt>Fee now</dt>
+                                    <dd className="tabular-nums">{formatRupees(costSoFar.fee)}</dd>
+                                </div>
+                            </dl>
+                        )}
+                    </div>
+                </Panel>
+            )}
 
             <div className="grid gap-5 lg:grid-cols-2">
                 <Panel title="Payments">

@@ -51,4 +51,33 @@ class FeeCalculatorTest extends TestCase
 
         $this->assertSame(20.0 + 23 * 10 + 10, (new FeeCalculator)->calculate($rule, 1500));
     }
+
+    public function test_breakdown_lines_always_add_up_to_the_fee(): void
+    {
+        $calc = new FeeCalculator;
+        $rules = [
+            $this->car(),
+            new RateRule(['rule_type' => 'hourly', 'first_minutes' => 60, 'first_fee' => 12.5, 'per_hour_fee' => 7.25, 'daily_cap' => null, 'grace_minutes' => 0]),
+            new RateRule(['rule_type' => 'hourly', 'first_minutes' => 60, 'first_fee' => 50, 'per_hour_fee' => 5, 'daily_cap' => 40, 'grace_minutes' => 0]),
+            new RateRule(['rule_type' => 'per_day', 'day_fee' => 100, 'grace_minutes' => 15]),
+        ];
+
+        foreach ($rules as $rule) {
+            for ($m = 0; $m <= 4500; $m += 7) {
+                $this->assertEqualsWithDelta($calc->calculate($rule, $m), array_sum(array_column($calc->breakdown($rule, $m), 'amount')), 0.001, "at {$m} min");
+            }
+        }
+    }
+
+    public function test_breakdown_explains_extra_hours_and_the_cap(): void
+    {
+        $calc = new FeeCalculator;
+
+        $this->assertSame([
+            ['label' => 'First 2 h', 'amount' => 30.0],
+            ['label' => '2 extra hours at ₹10', 'amount' => 20.0],
+        ], $calc->breakdown($this->car(), 200));
+        $this->assertSame(['1 full day at the ₹150 daily cap', 'First 2 h'], array_column($calc->breakdown($this->car(), 1560), 'label'));
+        $this->assertSame('Over the ₹150 daily cap', $calc->breakdown($this->car(), 1439)[2]['label']);
+    }
 }

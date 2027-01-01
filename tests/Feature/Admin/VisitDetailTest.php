@@ -83,4 +83,19 @@ class VisitDetailTest extends AdminTestCase
         $this->get('/visits/'.Str::uuid())->assertNotFound();
         $this->get('/visits/not-a-uuid')->assertNotFound();
     }
+
+    public function test_an_open_visit_shows_its_cost_so_far_without_saving_it(): void
+    {
+        $visit = $this->enter($this->lot);
+
+        $this->get("/visits/{$visit->id}")->assertInertia(fn ($page) => $page
+            ->where('costSoFar.minutes', 200)
+            ->where('costSoFar.fee', 50)
+            ->where('costSoFar.lines.1.label', '2 extra hours at ₹10'));
+        $this->assertNull($visit->refresh()->fee);
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->visits->recordExit($visit, $this->ravi, PaymentMethod::Cash);
+        $this->get("/visits/{$visit->id}")->assertInertia(fn ($page) => $page->where('costSoFar', null));
+    }
 }

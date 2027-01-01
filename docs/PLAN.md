@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M5.6** "Calculate extra hours" helper.
+Current focus: **M6.1** ShiftService.
 
 ---
 
@@ -63,7 +63,7 @@ Depends on: M3, M4
 - [x] M5.3 History page: search by plate (prefix match) or date range, filters for branch and status, paginated. (2027-01-01: /visits/history, last 7 days by default, a plate alone searches all dates; `VisitHistory` service; plate index now serves prefix search; wide tables no longer make pages scroll sideways on phones; 5 tests)
 - [x] M5.4 Visit detail page: entry and exit times and attendants, fee, payments and the audit trail for that visit. (2027-01-01: /visits/{id}, linked from every plate on Today, Vehicles inside and History; 3 tests)
 - [x] M5.5 Admin actions on a visit: correct the plate, close with no charge, cancel. Each writes to the audit log and needs a reason. (2027-01-01: buttons on the visit page; close and cancel only while inside, a plate can't be corrected to one already inside the branch; `audit_logs.reason` added; 7 tests)
-- [ ] M5.6 "Calculate extra hours" helper: what an open ticket would cost up to now, shown only, no payment.
+- [x] M5.6 "Calculate extra hours" helper: what an open ticket would cost up to now, shown only, no payment. (2027-01-01: "If it left now" on an open visit's page, with first period, extra hours and daily cap as lines; `FeeCalculator::breakdown`; 3 tests)
 
 ## M6 Payments and shifts
 Starts at: `app/Models/Payment.php`, `app/Models/Shift.php`, new `app/Services/ShiftService.php`
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M5.6 Cost so far on an open visit, line by line. M5 done. 111 tests pass.
 - 2027-01-01: M5.5 Correct a plate, close with no charge or cancel a visit, each with a reason. 108 tests pass.
 - 2027-01-01: M5.4 Visit detail page with payments and audit trail. 101 tests pass.
 - 2027-01-01: M5.3 History page with plate, date, branch and status search. 98 tests pass.
