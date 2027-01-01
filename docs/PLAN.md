@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M7.3** Attendants online now (in progress).
+Current focus: **M7.4** Near-capacity and long-stay alerts (in progress).
 
 ---
 
@@ -80,7 +80,7 @@ Depends on: M5
 - [x] M7.1 Reverb + Echo, private `organisation.{id}` channel with auth, live Today dashboard, `parking:simulate` command (2026-12-30)
 - [x] M7.2 Live updates on the Vehicles inside page (after M5.2). (2027-01-01: shared `useLiveUpdates` hook and `LiveDot`, also used by Today; checked in two browser tabs, 1 to 3 s)
 - [x] M7.3 Show which attendants are online now (presence channel per branch, joined by the mobile app). (2027-01-01: `branch.{id}` presence channel and a panel on Today, checked with a simulated phone; real phones join once M8.1 and M11 exist, 1 test)
-- [ ] M7.4 Alert on the dashboard when a branch is near capacity or a ticket passes its long-stay limit.
+- [x] M7.4 Alert on the dashboard when a branch is near capacity or a ticket passes its long-stay limit. (2027-01-01: `BranchAlerts` and a "Needs attention" panel, from 90% full, live and rechecked every 5 minutes, 3 tests)
 
 ## M8 Mobile API and sync
 Starts at: new `routes/api.php`, `app/Http/Controllers/Api/*`
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M7.4 Nearly-full and long-stay alerts on Today. M7 done. 128 tests pass.
 - 2027-01-01: M7.3 Attendants online now on Today. 125 tests pass.
 - 2027-01-01: M7.2 Vehicles inside updates live. 124 tests pass.
 - 2027-01-01: M6.3 Payments list with daily totals per branch. M6 done. 124 tests pass.

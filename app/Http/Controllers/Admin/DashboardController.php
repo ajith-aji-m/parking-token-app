@@ -8,13 +8,14 @@ use App\Enums\VisitStatus;
 use App\Models\Payment;
 use App\Models\User;
 use App\Models\Visit;
+use App\Services\BranchAlerts;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends AdminController
 {
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request, BranchAlerts $alerts): Response
     {
         $org = $this->organisation($request);
         $lotIds = $org->lots()->pluck('id');
@@ -48,6 +49,7 @@ class DashboardController extends AdminController
                 'cash' => (float) ($collected[PaymentMethod::Cash->value] ?? 0),
                 'upi' => (float) ($collected[PaymentMethod::Upi->value] ?? 0) + (float) ($collected[PaymentMethod::Online->value] ?? 0),
             ],
+            'alerts' => $alerts->run($scope),
             'byAttendant' => $byAttendant,
             'recent' => $recent,
         ]);

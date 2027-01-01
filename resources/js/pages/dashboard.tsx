@@ -1,4 +1,5 @@
 import { AdminPage } from '@/components/admin-page';
+import { type BranchAlert, BranchAlerts } from '@/components/branch-alerts';
 import { BranchPicker } from '@/components/branch-picker';
 import { LiveDot } from '@/components/live-dot';
 import { OnlineAttendants } from '@/components/online-attendants';
@@ -8,7 +9,7 @@ import { Stat } from '@/components/stat';
 import { useLiveUpdates } from '@/hooks/use-live-updates';
 import { formatRupees, formatTime } from '@/lib/format';
 import { type SharedData } from '@/types';
-import { usePage } from '@inertiajs/react';
+import { usePage, usePoll } from '@inertiajs/react';
 import { Car, IndianRupee, MapPin, Smartphone, Users } from 'lucide-react';
 
 type Stats = { branches: number; attendants: number; inside: number; todayEntries: number; cash: number; upi: number };
@@ -28,13 +29,16 @@ interface Props {
     branches: { id: number; name: string }[];
     branchId: number | null;
     stats: Stats;
+    alerts: BranchAlert[];
     byAttendant: { name: string; total: string; exits: number }[];
     recent: Recent[];
 }
 
-export default function Dashboard({ branches, branchId, stats, byAttendant, recent }: Props) {
+export default function Dashboard({ branches, branchId, stats, alerts, byAttendant, recent }: Props) {
     const { auth } = usePage<SharedData>().props;
-    const live = useLiveUpdates(['stats', 'byAttendant', 'recent']);
+    const live = useLiveUpdates(['stats', 'alerts', 'byAttendant', 'recent']);
+    // A stay passes its limit without any gate activity, so check every few minutes too.
+    usePoll(300_000, { only: ['alerts'] });
 
     return (
         <AdminPage title="Today" breadcrumbs={[{ title: 'Today', href: '/dashboard' }]}>
@@ -48,6 +52,8 @@ export default function Dashboard({ branches, branchId, stats, byAttendant, rece
                     </>
                 }
             />
+
+            <BranchAlerts alerts={alerts} />
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Stat label="Vehicles inside" value={stats.inside} icon={Car} />
