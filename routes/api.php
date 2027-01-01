@@ -1,0 +1,16 @@
+<?php
+
+use App\Http\Controllers\Api\GateSessionController;
+use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\Route;
+
+// The gate app. AttendantAccess limits wrong PINs for each phone number.
+Route::post('login', [GateSessionController::class, 'store'])->name('api.login');
+
+// Signing out works even for someone who was just switched off.
+Route::post('logout', [GateSessionController::class, 'destroy'])->middleware('auth:sanctum')->name('api.logout');
+
+Route::middleware(['auth:sanctum', 'attendant'])->group(function () {
+    // Lets the app join its branch's presence channel with its token.
+    Broadcast::routes(['middleware' => []]);
+});

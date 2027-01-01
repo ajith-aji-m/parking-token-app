@@ -10,7 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class AttendantService
 {
-    public function __construct(private ShiftService $shifts, private AuditLogger $audit) {}
+    public function __construct(private ShiftService $shifts, private AuditLogger $audit, private AttendantAccess $access) {}
 
     public function switchOn(User $attendant, User $by): void
     {
@@ -37,6 +37,7 @@ class AttendantService
 
             $ended = $open->map(fn (Shift $shift) => $this->shifts->end($shift, $by));
             $this->setActive($attendant, $by, false);
+            $this->access->signOutEverywhere($attendant);
 
             return $ended;
         });

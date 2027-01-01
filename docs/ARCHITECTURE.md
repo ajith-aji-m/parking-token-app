@@ -32,8 +32,8 @@ How the parking token backend and admin web app are built, and how the mobile ga
 
 | Layer | Where | Rule |
 |---|---|---|
-| Routes | `routes/web.php`, `routes/channels.php`, later `routes/api.php` | Thin. Web routes sit behind `auth` + `admin` middleware. |
-| Controllers | `app/Http/Controllers/Admin/*`, later `Api/*` | Validate, scope to the admin's organisation, call a service, return an Inertia page or JSON. No fee maths here. |
+| Routes | `routes/web.php`, `routes/channels.php`, `routes/api.php` | Thin. Web routes sit behind `auth` + `admin` middleware, gate routes behind `auth:sanctum` + `attendant`. |
+| Controllers | `app/Http/Controllers/Admin/*`, `Api/*` | Validate, scope to the admin's organisation, call a service, return an Inertia page or JSON. No fee maths here. |
 | Services | `app/Services` | All business rules. Shared by the web app, the API and console commands. |
 | Models | `app/Models` | Relations, casts, small query scopes. No business rules. |
 | Enums | `app/Enums` | `Role`, `VisitStatus`, `PaymentMethod`, `RuleType`. Stored as strings. |
@@ -45,7 +45,8 @@ How the parking token backend and admin web app are built, and how the mobile ga
 - **FeeCalculator**: pure maths, no database. Hourly rules (first period fee, per started extra hour, optional daily cap per 24 h block, free minutes) and per-day rules. `breakdown` explains a fee as lines that add up to it. The mobile app will mirror this logic so it can price an exit offline; the server re-checks on sync.
 - **VisitService**: the gate rules. `recordEntry` (normalises the plate, closes a forgotten open ticket for the same plate with no charge, issues a token if the phone didn't send one), `recordExit` (locks the row, prices it with the rule valid at time in, records the payment against the open shift), and the admin's `closeNoExit`, `cancel` (both only while inside) and `correctPlate`, which each need a reason. Every write is idempotent on the phone-made UUID, so a retried sync never makes duplicates.
 - **ShiftService**: `start` opens a shift at the attendant's branch, or returns the one already open. `recordCash` saves the cash handed over and the difference (handed over minus expected, so a shortage is negative) until the shift is checked. `check` records the admin's count and signs the shift off. `end` locks the shift, totals its cash and UPI from its payments and audits it. Ending an ended shift changes nothing.
-- **AttendantService**: `switchOn` and `switchOff`. Switching off is refused while the attendant has an open shift at any branch, unless the admin ends it in the same step.
+- **AttendantService**: `switchOn` and `switchOff`. Switching off is refused while the attendant has an open shift at any branch, unless the admin ends it in the same step. It also signs their phones out.
+- **AttendantAccess**: gate app sign-in and sign-out. One token and one open `attendant_sessions` row per phone; signing in again on a phone replaces its earlier sign-in. Wrong PINs are limited to 5 per number and network in 15 minutes and 30 per number a day from anywhere; a PIN reset clears the daily count.
 - **RateService**: `change` adds a new rule from now on and audits it; `copy` does that for every switched-on type of another branch, matching types by name (ignoring case), adding missing ones and skipping rates that are already the same.
 - **VehicleTypeService**: add, rename, reorder and switch a branch's vehicle types on or off. Types are never deleted. The gate offers only `VehicleType::active()` types, but the server still accepts an entry with a switched-off one, so a late sync from an offline phone isn't lost.
 - **VehiclesInside**: a page of open tickets, longest stay first, with each branch's own long-stay limit. Fees come from `VisitService::feesSoFar`, which loads the rules for the whole page in one query and picks them the same way an exit does.
@@ -145,9 +146,9 @@ Each branch also has a presence channel, `branch.{id}`. Its active attendants jo
 - PINs and passwords are hashed. Attendant PINs never leave the server.
 - Admin changes to branches, attendants and rates are written to `audit_logs`.
 
-## Mobile API and offline sync (M8, planned)
+## Mobile API and offline sync (M8, in progress)
 
-- **Auth**: `POST /api/login` with phone + PIN + device id returns a Sanctum token and opens an `attendant_sessions` row; switched-off attendants are refused. `POST /api/logout` closes it.
+- **Auth**: `POST /api/login` with phone + PIN + device id returns a Sanctum token and opens an `attendant_sessions` row; switched-off attendants are refused. `POST /api/logout` closes it. `POST /api/broadcasting/auth` lets the token join its own branch's presence channel. (Done)
 - **Config**: `GET /api/config` returns the attendant's branch, vehicle types, current rate rules and token prefix, so the phone can work and price exits offline.
 - **Sync**: `POST /api/sync` takes a batch of entries, exits and payments with phone-made UUIDs in the order they happened. Each row goes through `VisitService`, so retries are safe and the server recalculates every fee and flags mismatches.
 - **Lookup**: find an open visit by plate or by the QR's visit UUID, for exits at another gate.

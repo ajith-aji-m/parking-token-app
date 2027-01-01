@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Enums\PaymentMethod;
 use App\Enums\Role;
 use App\Models\User;
+use App\Services\AttendantAccess;
 use App\Services\AttendantService;
 use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
@@ -76,7 +77,7 @@ class AttendantController extends AdminController
         ]);
     }
 
-    public function update(Request $request, User $attendant): RedirectResponse
+    public function update(Request $request, User $attendant, AttendantAccess $access): RedirectResponse
     {
         $this->authorizeAttendant($request, $attendant);
         $data = $this->validated($request, $attendant, pinRequired: false);
@@ -90,8 +91,14 @@ class AttendantController extends AdminController
         if (! empty($data['pin'])) {
             $attendant->pin_hash = Hash::make($data['pin']);
             $this->audit->log($request->user(), 'attendant.pin_reset', $attendant);
+            $access->forgetTries($data['phone']);
         }
         $attendant->save();
+
+        // A new PIN or branch means signing in again on the phone.
+        if ($attendant->wasChanged(['pin_hash', 'lot_id'])) {
+            $access->signOutEverywhere($attendant);
+        }
 
         return to_route('attendants.index')->with('success', "{$attendant->name} saved.");
     }
