@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\PaymentMethod;
 use App\Models\Shift;
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -45,16 +46,51 @@ class ShiftService
                 return $shift;
             }
 
-            $totals = $shift->payments()->toBase()
-                ->selectRaw('coalesce(sum(amount) filter (where method = ?), 0) as cash', [PaymentMethod::Cash->value])
-                ->selectRaw('coalesce(sum(amount) filter (where method = ?), 0) as upi', [PaymentMethod::Upi->value])
-                ->first();
-
-            $shift->update(['ended_at' => now(), 'cash_expected' => $totals->cash, 'upi_total' => $totals->upi]);
+            $shift->update(['ended_at' => now(), ...$this->totals($shift)]);
             $this->audit->log($by, 'shift.ended', $shift, 'ended_at', null, $shift->ended_at->toIso8601String());
 
             return $shift;
         });
+    }
+
+    /**
+     * The attendant's shift at the time of a payment, even if it has ended since (an
+     * offline phone syncs late). Otherwise their open shift, as they hold the money now.
+     * Locked, so the shift can't be totalled before the payment is saved.
+     */
+    public function forPayment(User $attendant, int $lotId, Carbon $paidAt): ?Shift
+    {
+        $shifts = fn () => $attendant->shifts()->where('lot_id', $lotId)->lockForUpdate();
+
+        return $shifts()->where('started_at', '<=', $paidAt)
+            ->where(fn ($q) => $q->whereNull('ended_at')->orWhere('ended_at', '>=', $paidAt))
+            ->latest('started_at')->first() ?? $shifts()->open()->first();
+    }
+
+    /** Total an ended shift again after a payment reached it late, even if it was already checked. */
+    public function addLatePayment(Shift $shift, User $by): void
+    {
+        $old = $shift->cash_expected;
+        $shift->fill($this->totals($shift));
+        if ($shift->cash_handed_over !== null) {
+            $shift->difference = round((float) $shift->cash_handed_over - (float) $shift->cash_expected, 2);
+        }
+        $shift->save();
+
+        if ($old !== $shift->cash_expected) {
+            $this->audit->log($by, 'shift.late_payment', $shift, 'cash_expected', $old, $shift->cash_expected);
+        }
+    }
+
+    /** @return array{cash_expected: string, upi_total: string} */
+    private function totals(Shift $shift): array
+    {
+        $totals = $shift->payments()->toBase()
+            ->selectRaw('coalesce(sum(amount) filter (where method = ?), 0) as cash', [PaymentMethod::Cash->value])
+            ->selectRaw('coalesce(sum(amount) filter (where method = ?), 0) as upi', [PaymentMethod::Upi->value])
+            ->first();
+
+        return ['cash_expected' => $totals->cash, 'upi_total' => $totals->upi];
     }
 
     /**

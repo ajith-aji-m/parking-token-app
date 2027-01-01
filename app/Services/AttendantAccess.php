@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -63,6 +64,17 @@ class AttendantAccess
             $attendant->tokens()->delete();
             $attendant->attendantSessions()->whereNull('logout_at')->update(['logout_at' => now()]);
         });
+    }
+
+    /**
+     * Whether the attendant worked at a branch at a given time: it is their branch now, or
+     * the one they had last signed in to by then. After a move, this lets their phone
+     * still send what it recorded at the old branch.
+     */
+    public function workedAt(User $attendant, int $lotId, Carbon $at): bool
+    {
+        return $attendant->lot_id === $lotId
+            || $attendant->attendantSessions()->where('login_at', '<=', $at)->latest('login_at')->latest('id')->value('lot_id') === $lotId;
     }
 
     /** Lets an attendant who was locked out try again, for example after a PIN reset. */

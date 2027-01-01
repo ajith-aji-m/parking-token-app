@@ -150,7 +150,12 @@ Each branch also has a presence channel, `branch.{id}`. Its active attendants jo
 
 - **Auth**: `POST /api/login` with phone + PIN + device id returns a Sanctum token and opens an `attendant_sessions` row; switched-off attendants are refused. `POST /api/logout` closes it. `POST /api/broadcasting/auth` lets the token join its own branch's presence channel. (Done)
 - **Config**: `GET /api/config` returns the attendant's branch, vehicle types, current rate rules and token prefix, so the phone can work and price exits offline. Older rules are included while a vehicle that came in under them is still inside. Built by `GateConfig`. (Done)
-- **Sync**: `POST /api/sync` takes a batch of entries, exits and payments with phone-made UUIDs in the order they happened. Each row goes through `VisitService`, so retries are safe and the server recalculates every fee and flags mismatches.
+- **Sync**: `POST /api/sync` takes up to 200 entries and exits with phone-made UUIDs in the order they happened; an exit carries its payment. `GateSync` applies each row in its own transaction through `VisitService` and answers `applied`, `duplicate`, `retry` or `rejected` for each. (Done)
+  - The server's fee is the one saved. If the phone showed another, the visit's audit log gets `visit.fee_mismatch`.
+  - A payment joins the shift it was taken in, even one that has ended or been checked, and that shift is totalled again (`shift.late_payment`).
+  - An entry older than the open ticket for the same plate is itself the forgotten one and is closed. An exit for a ticket closed with no charge still counts; an admin's cancel does not give way.
+  - Rows are accepted for the attendant's branch, or the one they were signed in to at the time.
+  - Someone switched off can't sync. To get what is left on their phone, switch them on, let it sync and switch them off again.
 - **Lookup**: find an open visit by plate or by the QR's visit UUID, for exits at another gate.
 - **Shifts**: start and end a shift; ending returns the cash the attendant should hand over.
 - Rate limits per device, and every API route checks that the attendant's branch matches the visit's branch.

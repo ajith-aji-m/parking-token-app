@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M8.2** Gate app config (in progress).
+Current focus: **M8.3** Offline sync for the gate app (in progress).
 
 ---
 
@@ -88,7 +88,7 @@ Depends on: M5, M6
 
 - [x] M8.1 Install Sanctum (`php artisan install:api`). Attendant login with phone + PIN + device id returns a token and opens an `attendant_sessions` row; logout closes it; the token must also authorise the `branch.{id}` presence channel (`/broadcasting/auth` uses web sessions today); switched-off attendants refused; rate limited. (2027-01-01: `AttendantAccess`, `/api/login`, `/api/logout`, `/api/broadcasting/auth`; switching off, moving or a new PIN signs the phone out; checked against the running app, 6 tests)
 - [x] M8.2 `GET /api/config`: branch, vehicle types (switched-on only, `VehicleType::active()`), current rate rules, token prefix, UPI ID, auto-print. (2027-01-01: `GateConfig`; also sends older rates that open tickets still need, 3 tests)
-- [ ] M8.3 `POST /api/sync`: batch of entries, exits and payments with UUIDs, applied in order through `VisitService`; returns per-row results; server recalculates fees and flags mismatches. A payment that syncs after its shift has ended must still join that shift and update its totals (today `recordExit` only looks for an open shift). An attendant moved to another branch may still hold unsynced rows from the old one; decide how those are accepted. Idempotency tests.
+- [x] M8.3 `POST /api/sync`: batch of entries, exits and payments with UUIDs, applied in order through `VisitService`; returns per-row results; server recalculates fees and flags mismatches. A payment that syncs after its shift has ended must still join that shift and update its totals (today `recordExit` only looks for an open shift). An attendant moved to another branch may still hold unsynced rows from the old one; decide how those are accepted. Idempotency tests. (2027-01-01: `GateSync`; an exit row carries its payment; late payments re-total the shift, late entries and exits no longer close or lose the wrong ticket, token clashes get a suffix, rows from before a move are accepted; checked with 5 parallel senders, 9 tests)
 - [ ] M8.4 Lookup: open visit by plate or by visit UUID from the QR, scoped to the attendant's branch.
 - [ ] M8.5 Shift endpoints: start, end with cash count.
 - [ ] M8.6 Owner endpoints for the app's owner screens: today, vehicles inside, history, staff on/off.
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M8.3 Offline sync for the gate app. 146 tests pass.
 - 2027-01-01: M8.2 Gate app config endpoint. 137 tests pass.
 - 2027-01-01: M8.1 Attendant login for the gate app. 134 tests pass.
 - 2027-01-01: M7.4 Nearly-full and long-stay alerts on Today. M7 done. 128 tests pass.

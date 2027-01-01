@@ -13,6 +13,7 @@ use App\Models\Visit;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -21,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  */
 class VisitService
 {
-    public function __construct(private FeeCalculator $fees, private AuditLogger $audit) {}
+    public function __construct(private FeeCalculator $fees, private AuditLogger $audit, private ShiftService $shifts) {}
 
     /** Open ticket for the same plate at this lot, if any (forgotten exit). */
     public function openTicket(Lot $lot, string $plate): ?Visit
@@ -41,8 +42,12 @@ class VisitService
             $entryAt = Carbon::parse($data['entry_at'] ?? now())->utc();
 
             // Locked, so an exit happening at the same moment finishes first.
-            if ($old = $lot->visits()->inside()->where('plate', $plate)->latest('entry_at')->lockForUpdate()->first()) {
-                $this->closeNoExit($old, $attendant, 're-entry');
+            $open = $lot->visits()->inside()->where('plate', $plate)->latest('entry_at')->lockForUpdate()->first();
+            // An offline phone can send an entry after a later one for the same plate. Then
+            // this is the forgotten ticket, not the one that is open.
+            $arrivedLate = $open && $open->entry_at->gt($entryAt);
+            if ($open && ! $arrivedLate) {
+                $this->closeNoExit($open, $attendant, 're-entry');
             }
 
             $visit = $lot->visits()->create([
@@ -50,7 +55,7 @@ class VisitService
                 'plate' => $plate,
                 'plate_raw' => $data['plate_raw'] ?? null,
                 'vehicle_type_id' => $data['vehicle_type_id'],
-                'token_no' => $data['token_no'] ?? $this->nextToken($lot, $entryAt),
+                'token_no' => $this->tokenFor($lot, $entryAt, $data),
                 'device_id' => $data['device_id'] ?? null,
                 'entry_at' => $entryAt,
                 'entry_user_id' => $attendant->id,
@@ -60,16 +65,31 @@ class VisitService
 
             event(LotActivity::fromVisit($visit, 'entry'));
 
+            if ($arrivedLate) {
+                $this->closeNoExit($visit, $attendant, 're-entry');
+                $visit->refresh();
+            }
+
             return $visit;
         });
     }
 
-    public function recordExit(Visit $visit, User $attendant, PaymentMethod $method, ?Carbon $exitAt = null, ?string $paymentId = null): Visit
+    /**
+     * Price the stay, record the payment and let the vehicle out. A ticket that is no
+     * longer inside is left as it is, except that `$evenIfClosed` lets a synced exit
+     * replace a no-charge close, so the money taken at the gate is not lost.
+     */
+    public function recordExit(Visit $visit, User $attendant, PaymentMethod $method, ?Carbon $exitAt = null, ?string $paymentId = null, bool $evenIfClosed = false): Visit
     {
-        return DB::transaction(function () use ($visit, $attendant, $method, $exitAt, $paymentId) {
+        return DB::transaction(function () use ($visit, $attendant, $method, $exitAt, $paymentId, $evenIfClosed) {
             $visit = Visit::whereKey($visit->id)->lockForUpdate()->firstOrFail();
-            if ($visit->status !== VisitStatus::Inside) {
+            $reopens = $evenIfClosed && $visit->status === VisitStatus::ClosedNoExit;
+            if ($visit->status !== VisitStatus::Inside && ! $reopens) {
                 return $visit;
+            }
+            if ($reopens) {
+                $this->audit->log($attendant, 'visit.exit_after_close', $visit, 'status', $visit->status->value, VisitStatus::Exited->value, $visit->id, $visit->close_reason);
+                $visit->fill(['closed_at' => null, 'closed_by_user_id' => null, 'close_reason' => null]);
             }
 
             $exitAt = ($exitAt ?? now())->copy()->utc();
@@ -86,16 +106,20 @@ class VisitService
             ]);
 
             if ($fee > 0) {
+                $shift = $this->shifts->forPayment($attendant, $visit->lot_id, $exitAt);
                 Payment::create([
                     'id' => $paymentId,
                     'visit_id' => $visit->id,
                     'lot_id' => $visit->lot_id,
-                    'shift_id' => $attendant->lot?->shifts()->where('user_id', $attendant->id)->whereNull('ended_at')->value('id'),
+                    'shift_id' => $shift?->id,
                     'amount' => $fee,
                     'method' => $method,
                     'user_id' => $attendant->id,
                     'paid_at' => $exitAt,
                 ]);
+                if ($shift?->ended_at) {
+                    $this->shifts->addLatePayment($shift, $attendant);
+                }
             }
 
             event(LotActivity::fromVisit($visit, 'exit', $fee, $method->value));
@@ -213,6 +237,17 @@ class VisitService
     public function normalisePlate(string $plate): string
     {
         return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $plate));
+    }
+
+    /** The phone's token, unless another phone at this branch already used it while offline. */
+    private function tokenFor(Lot $lot, Carbon $entryAt, array $data): string
+    {
+        $token = $data['token_no'] ?? null;
+        if (! $token) {
+            return $this->nextToken($lot, $entryAt);
+        }
+
+        return $lot->visits()->where('token_no', $token)->exists() ? $token.'-'.Str::lower(Str::random(4)) : $token;
     }
 
     /** Server-made token for entries that arrive without one (phones send their own). */

@@ -42,6 +42,8 @@ interface Props {
 const actionLabels: Record<string, string> = {
     'visit.closed_no_exit': 'Closed with no charge',
     'visit.cancelled': 'Cancelled',
+    'visit.exit_after_close': 'Exit arrived after the ticket was closed',
+    'visit.fee_mismatch': 'Phone showed a different fee',
     'visit.plate_corrected': 'Plate corrected',
 };
 const valueLabel = (value: string | null) => (value === null ? 'none' : (visitStatusLabels[value as VisitStatus] ?? value));
