@@ -38,7 +38,7 @@ class PaymentController extends AdminController
 
         return Inertia::render('payments/index', [
             'payments' => $report->list($lotIds, $first, $end, PaymentMethod::tryFrom($data['method'] ?? '')),
-            'days' => $report->dailyTotals($lotIds, $first, $end),
+            'days' => $report->totals($lotIds, $first, $end, 'day'),
             'branches' => $lots->map->only(['id', 'name']),
             'filters' => [
                 'branch' => $lot?->id,

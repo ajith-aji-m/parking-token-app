@@ -14,6 +14,14 @@ export const formatTime = (iso: string, timeZone = 'Asia/Kolkata') =>
 export const formatDay = (day: string) =>
     new Date(`${day}T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });
 
+/** "2027-01-01" -> "1 Jan". */
+export const formatShortDay = (day: string) =>
+    new Date(`${day}T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' });
+
+/** "2027-01" -> "Jan 2027". */
+export const formatMonth = (month: string) =>
+    new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', month: 'short', year: 'numeric' });
+
 /** 330 -> "5 h 30 min", 0 -> "0 min". */
 export const formatMinutes = (minutes: number) => {
     const h = Math.floor(minutes / 60);

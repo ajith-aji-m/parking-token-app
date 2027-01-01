@@ -50,9 +50,9 @@ class PaymentListTest extends AdminTestCase
         $this->get('/payments')->assertOk()->assertInertia(fn ($page) => $page
             ->component('payments/index')
             ->has('days', 3)
-            ->where('days.0.day', '2027-03-20')->where('days.0.cash', '0')->where('days.0.upi', '40.00')
+            ->where('days.0.period', '2027-03-20')->where('days.0.cash', '0')->where('days.0.upi', '40.00')
             ->where('days.1.branch', 'Airport Lot')->where('days.1.total', '70.00')
-            ->where('days.2.day', '2027-03-19')->where('days.2.cash', '50.50')->where('days.2.upi', '50.00')
+            ->where('days.2.period', '2027-03-19')->where('days.2.cash', '50.50')->where('days.2.upi', '50.00')
             ->where('days.2.total', '100.50')->where('days.2.payments', 3));
     }
 

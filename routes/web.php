@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\RateController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\VehicleTypeController;
 use App\Http\Controllers\Admin\VisitController;
@@ -32,6 +33,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::patch('attendants/{attendant}/toggle', [AttendantController::class, 'toggle'])->name('attendants.toggle');
 
     Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
+    Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
 
     Route::get('shifts', [ShiftController::class, 'index'])->name('shifts.index');
     Route::patch('shifts/{shift}/check', [ShiftController::class, 'check'])->name('shifts.check');

@@ -34,16 +34,18 @@ class PaymentReport
     }
 
     /**
-     * One row per day and branch, newest day first. A day is the branch's own day.
+     * One row per day (2027-01-31) or month (2027-01) and branch, newest first, in the
+     * branch's own time zone.
      *
      * @param  Collection<int, int>  $lotIds
+     * @param  'day'|'month'  $by
      */
-    public function dailyTotals(Collection $lotIds, Carbon $from, Carbon $to): Collection
+    public function totals(Collection $lotIds, Carbon $from, Carbon $to, string $by): Collection
     {
         return Payment::whereIn('payments.lot_id', $lotIds)
             ->where('paid_at', '>=', $from->copy()->utc())->where('paid_at', '<', $to->copy()->utc())
             ->join('lots', 'lots.id', '=', 'payments.lot_id')->toBase()
-            ->selectRaw('(paid_at at time zone lots.timezone)::date::text as day, lots.id as branch_id, lots.name as branch, count(*) as payments')
+            ->selectRaw('to_char(paid_at at time zone lots.timezone, ?) as period, lots.id as branch_id, lots.name as branch, count(*) as payments', [$by === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD'])
             ->selectRaw('coalesce(sum(amount) filter (where method = ?), 0) as cash', [PaymentMethod::Cash->value])
             ->selectRaw('coalesce(sum(amount) filter (where method <> ?), 0) as upi', [PaymentMethod::Cash->value])
             ->selectRaw('sum(amount) as total')

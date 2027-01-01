@@ -54,7 +54,7 @@ How the parking token backend and admin web app are built, and how the mobile ga
 - **VehiclesInside**: a page of open tickets, longest stay first, with each branch's own long-stay limit. Fees come from `VisitService::feesSoFar`, which loads the rules for the whole page in one query and picks them the same way an exit does.
 - **OwnerAccess**: owner sign-in for the app, limited to 5 tries a minute per email and network.
 - **VisitHistory**: visits by plate prefix, time-in range, branch and status, newest first.
-- **PaymentReport**: payments in a date range, and totals per day and branch, where a day is the branch's own day.
+- **PaymentReport**: payments in a date range, and totals per day or month and branch, where a day is the branch's own day.
 - **AuditLogger**: one row per change, with who, what field, old and new value.
 - **AttendantActivityReport**: per attendant and time range, vehicles entered and exited, cash and UPI collected, and minutes signed in (each session clipped to the range). One grouped query per figure for all matching attendants; only the attendant list is paginated. Days are midnight to midnight in the branch's time zone.
 - Visit and payment times are converted to UTC before saving, because Eloquent drops a Carbon's offset when it writes a timestamp.
@@ -170,5 +170,6 @@ Requests and replies are in [API.md](API.md).
 
 - Inertia 2 + React 19 + TypeScript, Tailwind 4 and shadcn/ui components in `resources/js/components/ui`.
 - Palette: teal sidebar and header (`--brand-teal`), yellow primary buttons with dark text (`--primary` / `--brand-yellow`), white and light grey-green surfaces, and a deep teal dark mode. Colours are CSS variables in `resources/css/app.css`.
+- Charts use `components/column-chart.tsx` with `--chart-1` and `--chart-2`, which were checked for contrast and colour blindness in light and dark mode.
 - Shared pieces: `AdminPage` (layout, title, flash message), `PageHeader`, `BranchPicker`, `Pagination`, `FormField`.
 - Routes are called by name with Ziggy's `route()` helper.

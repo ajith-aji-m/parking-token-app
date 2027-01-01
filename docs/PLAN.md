@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M8.7** API documentation (in progress).
+Current focus: **M9.1** Daily and monthly totals per branch (in progress).
 
 ---
 
@@ -98,7 +98,7 @@ Depends on: M5, M6
 Starts at: new `app/Http/Controllers/Admin/ReportController.php`
 Depends on: M5, M6
 
-- [ ] M9.1 Daily and monthly totals per branch, by Cash and UPI.
+- [x] M9.1 Daily and monthly totals per branch, by Cash and UPI. (2027-01-01: Reports page with a chart, totals by branch and by day or month, 2 tests)
 - [ ] M9.2 Busiest hours chart and long-stay vehicles.
 - [ ] M9.3 Export to Excel and PDF as a queued job, with a download link when ready.
 - [ ] M9.4 Audit log page: filter by user, action and date.
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M9.1 Reports page with daily and monthly totals. 161 tests pass.
 - 2027-01-01: M8.7 API documentation. M8 done. 159 tests pass.
 - 2027-01-01: M8.6 Owner endpoints for the app. 158 tests pass.
 - 2027-01-01: Fix: Today started at midnight UTC (5:30 am in India), now at midnight in the branch's time zone. 153 tests pass.

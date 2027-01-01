@@ -3,7 +3,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { Car, History, IndianRupee, LayoutGrid, MapPin, Receipt, Users, Wallet } from 'lucide-react';
+import { Car, ChartColumn, History, IndianRupee, LayoutGrid, MapPin, Receipt, Users, Wallet } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
@@ -12,6 +12,7 @@ const mainNavItems: NavItem[] = [
     { title: 'History', url: '/visits/history', icon: History },
     { title: 'Payments', url: '/payments', icon: Receipt },
     { title: 'Shifts', url: '/shifts', icon: Wallet },
+    { title: 'Reports', url: '/reports', icon: ChartColumn },
     { title: 'Branches', url: '/branches', icon: MapPin },
     { title: 'Attendants', url: '/attendants', icon: Users },
     { title: 'Rates', url: '/rates', icon: IndianRupee },

@@ -24,7 +24,7 @@ type Payment = {
     timezone: string;
     attendant: string | null;
 };
-type Day = { day: string; branch_id: number; branch: string; payments: number; cash: string; upi: string; total: string };
+type Day = { period: string; branch_id: number; branch: string; payments: number; cash: string; upi: string; total: string };
 
 interface Props {
     payments: Paginated<Payment>;
@@ -120,8 +120,8 @@ export default function PaymentsIndex({ payments, days, branches, filters, maxDa
                                 </tr>
                             )}
                             {days.map((d) => (
-                                <tr key={`${d.day}-${d.branch_id}`}>
-                                    <td className="px-4 py-3 whitespace-nowrap">{formatDay(d.day)}</td>
+                                <tr key={`${d.period}-${d.branch_id}`}>
+                                    <td className="px-4 py-3 whitespace-nowrap">{formatDay(d.period)}</td>
                                     <td className="px-4 py-3">{d.branch}</td>
                                     <td className="px-4 py-3 text-right tabular-nums">{d.payments}</td>
                                     <td className="px-4 py-3 text-right tabular-nums">{formatRupeesExact(d.cash)}</td>
