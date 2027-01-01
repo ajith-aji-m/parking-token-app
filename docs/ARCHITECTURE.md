@@ -156,7 +156,7 @@ Each branch also has a presence channel, `branch.{id}`. Its active attendants jo
   - An entry older than the open ticket for the same plate is itself the forgotten one and is closed. An exit for a ticket closed with no charge still counts; an admin's cancel does not give way.
   - Rows are accepted for the attendant's branch, or the one they were signed in to at the time.
   - Someone switched off can't sync. To get what is left on their phone, switch them on, let it sync and switch them off again.
-- **Lookup**: find an open visit by plate or by the QR's visit UUID, for exits at another gate.
+- **Lookup**: `GET /api/visits/lookup` finds an open visit by plate, or any visit by the QR's UUID, for exits at another gate of the same branch. (Done)
 - **Shifts**: start and end a shift; ending returns the cash the attendant should hand over.
 - Rate limits per device, and every API route checks that the attendant's branch matches the visit's branch.
 
