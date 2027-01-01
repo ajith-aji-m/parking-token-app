@@ -49,6 +49,8 @@ How the parking token backend and admin web app are built, and how the mobile ga
 - **AttendantAccess**: gate app sign-in and sign-out. One token and one open `attendant_sessions` row per phone; signing in again on a phone replaces its earlier sign-in. Wrong PINs are limited to 5 per number and network in 15 minutes and 30 per number a day from anywhere; a PIN reset clears the daily count.
 - **RateService**: `change` adds a new rule from now on and audits it; `copy` does that for every switched-on type of another branch, matching types by name (ignoring case), adding missing ones and skipping rates that are already the same.
 - **VehicleTypeService**: add, rename, reorder and switch a branch's vehicle types on or off. Types are never deleted. The gate offers only `VehicleType::active()` types, but the server still accepts an entry with a switched-off one, so a late sync from an offline phone isn't lost.
+- **TodaySummary**: the figures on Today. The day starts at midnight in each branch's own time zone.
+- **BranchAlerts**: branches that are 90% full or more, or hold vehicles past their long-stay limit.
 - **VehiclesInside**: a page of open tickets, longest stay first, with each branch's own long-stay limit. Fees come from `VisitService::feesSoFar`, which loads the rules for the whole page in one query and picks them the same way an exit does.
 - **VisitHistory**: visits by plate prefix, time-in range, branch and status, newest first.
 - **PaymentReport**: payments in a date range, and totals per day and branch, where a day is the branch's own day.

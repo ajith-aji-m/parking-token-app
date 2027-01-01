@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M8.5** Shift endpoints for the gate app (in progress).
+Current focus: **M8.6** Owner endpoints for the app (in progress).
 
 ---
 
@@ -91,7 +91,7 @@ Depends on: M5, M6
 - [x] M8.3 `POST /api/sync`: batch of entries, exits and payments with UUIDs, applied in order through `VisitService`; returns per-row results; server recalculates fees and flags mismatches. A payment that syncs after its shift has ended must still join that shift and update its totals (today `recordExit` only looks for an open shift). An attendant moved to another branch may still hold unsynced rows from the old one; decide how those are accepted. Idempotency tests. (2027-01-01: `GateSync`; an exit row carries its payment; late payments re-total the shift, late entries and exits no longer close or lose the wrong ticket, token clashes get a suffix, rows from before a move are accepted; checked with 5 parallel senders, 9 tests)
 - [x] M8.4 Lookup: open visit by plate or by visit UUID from the QR, scoped to the attendant's branch. (2027-01-01: `GET /api/visits/lookup`, with the cost so far; a QR also finds a used ticket so the phone can say why, 3 tests)
 - [x] M8.5 Shift endpoints: start, end with cash count. (2027-01-01: `/api/shift`, `/api/shifts`, `/api/shifts/{id}/end`, safe to send twice, 3 tests)
-- [ ] M8.6 Owner endpoints for the app's owner screens: today, vehicles inside, history, staff on/off.
+- [~] M8.6 Owner endpoints for the app's owner screens: today, vehicles inside, history, staff on/off.
 - [ ] M8.7 API documentation in `docs/API.md` with request and response examples.
 
 ## M9 Reports and audit
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: Fix: Today started at midnight UTC (5:30 am in India), now at midnight in the branch's time zone. 153 tests pass.
 - 2027-01-01: M8.5 Shift endpoints for the gate app. 152 tests pass.
 - 2027-01-01: M8.4 Gate lookup by plate or QR. 149 tests pass.
 - 2027-01-01: M8.3 Offline sync for the gate app. 146 tests pass.

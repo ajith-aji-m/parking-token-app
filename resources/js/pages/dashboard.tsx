@@ -30,7 +30,7 @@ interface Props {
     branchId: number | null;
     stats: Stats;
     alerts: BranchAlert[];
-    byAttendant: { name: string; total: string; exits: number }[];
+    byAttendant: { id: number; name: string; total: string; exits: number }[];
     recent: Recent[];
 }
 
@@ -100,7 +100,7 @@ export default function Dashboard({ branches, branchId, stats, alerts, byAttenda
                     ) : (
                         <ul className="divide-y">
                             {byAttendant.map((a) => (
-                                <li key={a.name} className="flex justify-between px-4 py-2.5 text-sm">
+                                <li key={a.id} className="flex justify-between px-4 py-2.5 text-sm">
                                     <span>{a.name}</span>
                                     <span className="tabular-nums">
                                         {formatRupees(a.total)} <span className="text-muted-foreground text-xs">({a.exits} exits)</span>
