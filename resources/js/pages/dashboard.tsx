@@ -1,6 +1,7 @@
 import { AdminPage } from '@/components/admin-page';
 import { BranchPicker } from '@/components/branch-picker';
 import { PageHeader } from '@/components/page-header';
+import { PlateLink } from '@/components/plate-link';
 import { Stat } from '@/components/stat';
 import { getEcho } from '@/lib/echo';
 import { formatRupees, formatTime } from '@/lib/format';
@@ -91,7 +92,7 @@ export default function Dashboard({ branches, branchId, stats, byAttendant, rece
                             {recent.map((v) => (
                                 <li key={v.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                                     <div>
-                                        <div className="font-mono font-semibold tracking-wide">{v.plate}</div>
+                                        <PlateLink id={v.id} plate={v.plate} />
                                         <div className="text-muted-foreground text-xs">
                                             {v.vehicle_type.name} · {v.lot.name} · {v.entry_user?.name ?? 'Unknown'}
                                         </div>

@@ -18,6 +18,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::get('visits/inside', [VisitController::class, 'inside'])->name('visits.inside');
     Route::get('visits/history', [VisitController::class, 'history'])->name('visits.history');
+    Route::get('visits/{visit}', [VisitController::class, 'show'])->name('visits.show')->whereUuid('visit');
 
     Route::resource('branches', BranchController::class)->except(['destroy'])->parameters(['branches' => 'branch']);
 

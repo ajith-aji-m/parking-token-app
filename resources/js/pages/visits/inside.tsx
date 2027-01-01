@@ -2,6 +2,7 @@ import { AdminPage } from '@/components/admin-page';
 import { BranchPicker } from '@/components/branch-picker';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
+import { PlateLink } from '@/components/plate-link';
 import { Badge } from '@/components/ui/badge';
 import { formatMinutes, formatRupees, formatTime } from '@/lib/format';
 import { type Paginated } from '@/types';
@@ -75,7 +76,7 @@ export default function VehiclesInside({ branches, branchId, visits, stats }: Pr
                         {visits.data.map((v) => (
                             <tr key={v.id} className={v.long_stay ? 'bg-primary/10' : ''}>
                                 <td className="px-4 py-3">
-                                    <div className="font-mono font-semibold tracking-wide">{v.plate}</div>
+                                    <PlateLink id={v.id} plate={v.plate} />
                                     <div className="text-muted-foreground text-xs">{v.token_no}</div>
                                 </td>
                                 <td className="px-4 py-3">{v.vehicle_type}</td>

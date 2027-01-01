@@ -52,6 +52,16 @@ class Visit extends Model
         return $this->belongsTo(User::class, 'exit_user_id');
     }
 
+    public function closedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'closed_by_user_id');
+    }
+
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(AuditLog::class);
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);

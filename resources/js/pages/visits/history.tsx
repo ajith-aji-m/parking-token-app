@@ -2,16 +2,15 @@ import { AdminPage } from '@/components/admin-page';
 import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
+import { PlateLink } from '@/components/plate-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formatMinutes, formatRupees, formatTime } from '@/lib/format';
+import { visitStatusLabels, type VisitStatus } from '@/lib/visits';
 import { type Paginated, type SharedData } from '@/types';
 import { Link, router, usePage } from '@inertiajs/react';
 import { FormEventHandler, useState } from 'react';
-
-const statusLabels = { inside: 'Inside', exited: 'Exited', closed_no_exit: 'Closed, no exit', cancelled: 'Cancelled' };
-type Status = keyof typeof statusLabels;
 
 type HistoryVisit = {
     id: string;
@@ -21,7 +20,7 @@ type HistoryVisit = {
     left_at: string | null;
     minutes: number | null;
     fee: string | null;
-    status: Status;
+    status: VisitStatus;
     branch: string;
     timezone: string;
     vehicle_type: string;
@@ -30,7 +29,7 @@ type HistoryVisit = {
 interface Props {
     visits: Paginated<HistoryVisit>;
     branches: { id: number; name: string }[];
-    filters: { plate: string | null; branch: number | null; status: Status | null; from: string | null; to: string | null };
+    filters: { plate: string | null; branch: number | null; status: VisitStatus | null; from: string | null; to: string | null };
     recentOnly: boolean;
     timezone: string;
 }
@@ -87,7 +86,7 @@ export default function VisitHistory({ visits, branches, filters, recentOnly, ti
                     <Label htmlFor="status">Status</Label>
                     <select id="status" className={selectClass} value={form.status} onChange={set('status')}>
                         <option value="">Any status</option>
-                        {Object.entries(statusLabels).map(([value, label]) => (
+                        {Object.entries(visitStatusLabels).map(([value, label]) => (
                             <option key={value} value={value}>
                                 {label}
                             </option>
@@ -136,7 +135,7 @@ export default function VisitHistory({ visits, branches, filters, recentOnly, ti
                         {visits.data.map((v) => (
                             <tr key={v.id}>
                                 <td className="px-4 py-3">
-                                    <div className="font-mono font-semibold tracking-wide">{v.plate}</div>
+                                    <PlateLink id={v.id} plate={v.plate} />
                                     <div className="text-muted-foreground text-xs">{v.token_no}</div>
                                 </td>
                                 <td className="px-4 py-3">{v.vehicle_type}</td>
@@ -144,7 +143,7 @@ export default function VisitHistory({ visits, branches, filters, recentOnly, ti
                                 <td className="px-4 py-3 whitespace-nowrap tabular-nums">{formatTime(v.entry_at, v.timezone)}</td>
                                 <td className="px-4 py-3 whitespace-nowrap tabular-nums">{v.left_at ? formatTime(v.left_at, v.timezone) : '–'}</td>
                                 <td className="px-4 py-3 whitespace-nowrap tabular-nums">{v.minutes === null ? '–' : formatMinutes(v.minutes)}</td>
-                                <td className="px-4 py-3 whitespace-nowrap">{statusLabels[v.status]}</td>
+                                <td className="px-4 py-3 whitespace-nowrap">{visitStatusLabels[v.status]}</td>
                                 <td className="px-4 py-3 text-right tabular-nums">{v.fee === null ? '–' : formatRupees(v.fee)}</td>
                             </tr>
                         ))}
