@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M12.1** GitHub Actions. M10.2 waits for a choice of payment gateway, and M10.3 builds on it.
+Current focus: **M12.3** Cache branch options and rate rules. M12.1 waits for a GitHub permission, M10.2 for a choice of payment gateway.
 
 ---
 
@@ -124,8 +124,8 @@ Depends on: M8
 Starts at: `.github/workflows/`, `docs/DEPLOY.md`
 Depends on: none (can run alongside)
 
-- [ ] M12.1 GitHub Actions: Postgres + Redis services, `composer install`, `npm ci`, tests, Pint, tsc, build on every push to `staging` and pull request to `main`.
-- [ ] M12.2 Query-count tests for the dashboard and every list page (fail on N+1).
+- [~] M12.1 GitHub Actions: Postgres + Redis services, `composer install`, `npm ci`, tests, Pint, tsc, build on every push to `staging` and pull request to `main`. (Blocked: the workflow is written, on the local branch `ci-workflow`, but GitHub refuses the push until the sign-in has the `workflow` permission: `gh auth refresh -h github.com -s workflow`. It has not run on GitHub yet.)
+- [x] M12.2 Query-count tests for the dashboard and every list page (fail on N+1). (2027-01-01: `QueryCountTest` loads every admin page and owner screen with a little and with four times the data, and fails if the queries grow or pass 20; a new page must be added to it, 23 tests)
 - [ ] M12.3 Cache branch options and rate rules per organisation in Redis, cleared on change.
 - [ ] M12.4 Deploy guide: Nginx, PHP-FPM, Supervisor for queue and Reverb, TLS for WebSockets, `php artisan optimize`.
 
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M12.2 Query-count tests for every page. 198 tests pass.
 - 2027-01-01: M10.1 Public ticket page. 175 tests pass.
 - 2027-01-01: M9.4 Audit log page. M9 done. 171 tests pass.
 - 2027-01-01: M9.3 Excel and PDF report export. 167 tests pass.

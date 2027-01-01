@@ -18,10 +18,10 @@ use Inertia\Inertia;
 
 Route::get('/', fn () => auth()->check() ? to_route('dashboard') : Inertia::render('welcome'))->name('home');
 
-// Admin web app. Attendants never sign in here; they use the mobile app.
 // The QR on a ticket opens this, without signing in.
 Route::get('t/{visit}', TicketController::class)->name('ticket')->whereUuid('visit')->middleware('throttle:ticket');
 
+// Admin web app. Attendants never sign in here; they use the mobile app.
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 

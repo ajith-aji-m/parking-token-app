@@ -130,6 +130,8 @@ The goal is that nothing is slow anywhere, at the gate or on the dashboard.
 6. **Code-split frontend.** Each page is its own chunk; the WebSocket client loads only on pages that use it.
 7. **Idempotent writes.** UUIDs from the phone mean the API can retry without locking or duplicate checks across tables.
 
+`QueryCountTest` checks that no page runs more queries when there is more data. Add each new page to its list.
+
 ## Realtime flow
 
 ```
