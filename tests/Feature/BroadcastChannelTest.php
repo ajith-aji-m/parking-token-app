@@ -24,4 +24,20 @@ class BroadcastChannelTest extends TestCase
         $this->assertFalse($callback($attendant));
         $this->assertFalse($callback($outsider));
     }
+
+    public function test_a_branch_channel_takes_its_attendants_and_its_admin(): void
+    {
+        $admin = User::factory()->create();
+        $lot = Lot::factory()->create(['organisation_id' => $admin->organisation_id]);
+        $second = Lot::factory()->create(['organisation_id' => $admin->organisation_id]);
+        $ravi = User::factory()->attendant($lot)->create(['name' => 'Ravi']);
+
+        $join = fn (User $u) => app('Illuminate\Contracts\Broadcasting\Broadcaster')->getChannels()['branch.{lotId}']($u, $lot->id);
+
+        $this->assertSame(['id' => $ravi->id, 'name' => 'Ravi', 'role' => 'attendant'], $join($ravi));
+        $this->assertSame('admin', $join($admin)['role']);
+        $this->assertFalse($join(User::factory()->attendant($second)->create()));
+        $this->assertFalse($join(User::factory()->attendant($lot)->create(['active' => false])));
+        $this->assertFalse($join(User::factory()->create()));
+    }
 }

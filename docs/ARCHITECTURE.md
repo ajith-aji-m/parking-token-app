@@ -135,6 +135,8 @@ VisitService::recordEntry / recordExit / closeNoExit
 
 Channel auth is in `routes/channels.php`: only an active admin of that organisation can join. Attendants and other businesses get a 403.
 
+Each branch also has a presence channel, `branch.{id}`. Its active attendants join from the gate app and the organisation's admins join to watch, which fills "Attendants online now" on Today (`components/online-attendants.tsx`).
+
 ## Security and access
 
 - The admin web app is behind `auth` + `admin` middleware. Attendants and switched-off admins are signed out and sent to the login page.

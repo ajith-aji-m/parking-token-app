@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M7.3** Attendants online now.
+Current focus: **M7.3** Attendants online now (in progress).
 
 ---
 
@@ -79,14 +79,14 @@ Depends on: M5
 
 - [x] M7.1 Reverb + Echo, private `organisation.{id}` channel with auth, live Today dashboard, `parking:simulate` command (2026-12-30)
 - [x] M7.2 Live updates on the Vehicles inside page (after M5.2). (2027-01-01: shared `useLiveUpdates` hook and `LiveDot`, also used by Today; checked in two browser tabs, 1 to 3 s)
-- [ ] M7.3 Show which attendants are online now (presence channel per branch, joined by the mobile app).
+- [x] M7.3 Show which attendants are online now (presence channel per branch, joined by the mobile app). (2027-01-01: `branch.{id}` presence channel and a panel on Today, checked with a simulated phone; real phones join once M8.1 and M11 exist, 1 test)
 - [ ] M7.4 Alert on the dashboard when a branch is near capacity or a ticket passes its long-stay limit.
 
 ## M8 Mobile API and sync
 Starts at: new `routes/api.php`, `app/Http/Controllers/Api/*`
 Depends on: M5, M6
 
-- [ ] M8.1 Install Sanctum (`php artisan install:api`). Attendant login with phone + PIN + device id returns a token and opens an `attendant_sessions` row; logout closes it; switched-off attendants refused; rate limited.
+- [ ] M8.1 Install Sanctum (`php artisan install:api`). Attendant login with phone + PIN + device id returns a token and opens an `attendant_sessions` row; logout closes it; the token must also authorise the `branch.{id}` presence channel (`/broadcasting/auth` uses web sessions today); switched-off attendants refused; rate limited.
 - [ ] M8.2 `GET /api/config`: branch, vehicle types (switched-on only, `VehicleType::active()`), current rate rules, token prefix, UPI ID, auto-print.
 - [ ] M8.3 `POST /api/sync`: batch of entries, exits and payments with UUIDs, applied in order through `VisitService`; returns per-row results; server recalculates fees and flags mismatches. A payment that syncs after its shift has ended must still join that shift and update its totals (today `recordExit` only looks for an open shift). Idempotency tests.
 - [ ] M8.4 Lookup: open visit by plate or by visit UUID from the QR, scoped to the attendant's branch.
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M7.3 Attendants online now on Today. 125 tests pass.
 - 2027-01-01: M7.2 Vehicles inside updates live. 124 tests pass.
 - 2027-01-01: M6.3 Payments list with daily totals per branch. M6 done. 124 tests pass.
 - 2027-01-01: M6.2 Shift cash check page. 121 tests pass.

@@ -1,6 +1,7 @@
 import { AdminPage } from '@/components/admin-page';
 import { BranchPicker } from '@/components/branch-picker';
 import { LiveDot } from '@/components/live-dot';
+import { OnlineAttendants } from '@/components/online-attendants';
 import { PageHeader } from '@/components/page-header';
 import { PlateLink } from '@/components/plate-link';
 import { Stat } from '@/components/stat';
@@ -56,6 +57,8 @@ export default function Dashboard({ branches, branchId, stats, byAttendant, rece
                 <Stat label="Branches" value={stats.branches} icon={MapPin} />
                 <Stat label="Active attendants" value={stats.attendants} icon={Users} />
             </div>
+
+            <OnlineAttendants branches={branchId ? branches.filter((b) => b.id === branchId) : branches} />
 
             <div className="grid gap-4 lg:grid-cols-5">
                 <section className="bg-card rounded-xl border lg:col-span-3">
