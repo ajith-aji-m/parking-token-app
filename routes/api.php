@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ConfigController;
+use App\Http\Controllers\Api\GateHomeController;
 use App\Http\Controllers\Api\GateSessionController;
 use App\Http\Controllers\Api\OwnerController;
 use App\Http\Controllers\Api\ShiftController;
@@ -21,6 +22,8 @@ Broadcast::routes(['middleware' => ['auth:sanctum']]);
 Route::middleware(['auth:sanctum', 'attendant'])->group(function () {
     Route::get('config', ConfigController::class)->name('api.config');
     Route::post('sync', SyncController::class)->name('api.sync');
+    Route::get('home', [GateHomeController::class, 'home'])->name('api.home');
+    Route::get('visits/inside', [GateHomeController::class, 'inside'])->name('api.visits.inside');
     Route::get('visits/lookup', VisitLookupController::class)->name('api.visits.lookup');
 
     Route::get('shift', [ShiftController::class, 'show'])->name('api.shift');

@@ -59,6 +59,7 @@
 
     --color-brand-teal: var(--brand-teal);
     --color-brand-yellow: var(--brand-yellow);
+    --color-plate-band: var(--plate-band);
 }
 
 /*
@@ -115,6 +116,7 @@
     --sidebar-ring: hsl(48, 96%, 53%);
     --brand-teal: hsl(175, 77%, 26%);
     --brand-yellow: hsl(48, 96%, 53%);
+    --plate-band: hsl(224, 76%, 48%); /* the blue IND strip on a number plate */
 }
 
 .dark {

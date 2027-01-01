@@ -19,6 +19,9 @@ use Inertia\Inertia;
 
 Route::get('/', fn () => auth()->check() ? to_route('dashboard') : Inertia::render('welcome'))->name('home');
 
+// The attendants' page. It signs in and works through the gate API.
+Route::get('gate', fn () => Inertia::render('gate'))->name('gate');
+
 // The QR on a ticket opens this, without signing in.
 Route::get('t/{visit}', TicketController::class)->name('ticket')->whereUuid('visit')->middleware('throttle:ticket');
 // Called by the ticket page and by Razorpay, which have no session. Signatures protect them instead.

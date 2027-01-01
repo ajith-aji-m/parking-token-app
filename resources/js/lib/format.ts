@@ -10,6 +10,10 @@ export const formatRupeesExact = (value: number | string) => (Number(value) % 1 
 export const formatTime = (iso: string, timeZone = 'Asia/Kolkata') =>
     new Date(iso).toLocaleString('en-IN', { timeZone, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
+/** "1:35 pm" */
+export const formatClock = (iso: string, timeZone = 'Asia/Kolkata') =>
+    new Date(iso).toLocaleTimeString('en-IN', { timeZone, hour: 'numeric', minute: '2-digit' });
+
 /** "2027-01-01" -> "Fri, 1 Jan". The date is already a local day, so no time zone shift. */
 export const formatDay = (day: string) =>
     new Date(`${day}T00:00:00Z`).toLocaleDateString('en-IN', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' });

@@ -80,7 +80,7 @@ Each module is a vertical slice: migration, model, service, controller, page and
 | M8 | Mobile API and sync | `routes/api.php`, Sanctum | M5, M6 |
 | M9 | Reports and audit | report queries, queued exports | M5, M6 |
 | M10 | Ticket QR and pay from slip | public ticket page, payment gateway | M6, M8 |
-| M11 | Android gate app | separate React Native project | M8 |
+| M11 | Gate app | `pages/gate.tsx` in the browser; Android: separate React Native project | M8 |
 | M12 | Performance, CI and deploy | GitHub Actions, Supervisor, caching | all |
 
 ## Data model
@@ -156,6 +156,8 @@ Each branch also has a presence channel, `branch.{id}`. Its active attendants jo
 - Every controller scopes reads and writes to the admin's organisation; a branch or attendant from another organisation returns 404.
 - PINs and passwords are hashed. Attendant PINs never leave the server.
 - Admin changes to branches, attendants and rates are written to `audit_logs`.
+
+**Attendant page**: `/gate` (`pages/gate.tsx`, `components/gate/*`) is a client of the same gate API as the Android app, with a token in the browser's storage and no admin session. `lib/gate.ts` keeps each entry and exit with its UUID until `/api/sync` has accepted it, so sending again is safe. `lib/plate.ts` reads plates with Tesseract in the browser: `scripts/copy-ocr.mjs` puts its files in `public/ocr` before each build, and no picture leaves the phone.
 
 **Ticket page**: `/t/{visit}?s={signature}` is the only public page that shows a visit. `TicketLink` signs the visit id with the branch's `ticket_key`, which attendants' phones also hold so they can print links offline. A wrong signature and an unsynced ticket both return the same 404. It is rate limited, not cached and not indexed.
 

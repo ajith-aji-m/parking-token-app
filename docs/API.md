@@ -219,6 +219,46 @@ For a vehicle this phone didn't let in. Only the attendant's own branch is searc
 
 `status` is `inside`, `exited`, `closed_no_exit` or `cancelled`. `cost.paid` is what the driver already paid from the ticket page, and `cost.due` is what is left to take. `cost.fee` and `cost.due` are `null` when the vehicle type has no rate. `404` if nothing is found.
 
+## Gate: first screen
+
+Both only read the attendant's own branch.
+
+### `GET /api/home`
+
+How full the branch is, and the last four vehicles in or out, newest first.
+
+```json
+{
+    "capacity": 60,
+    "open_ticket_hours": 24,
+    "inside": 42,
+    "long_stays": 2,
+    "recent": [
+        { "id": "0b8f3c1e-5d0a-4c55-9a53-1f6f5f0c7a02", "plate": "TN02CD5678", "token_no": "A1-0002", "kind": "out", "vehicle_type": "Car", "fee": "40.00", "at": "2027-01-10T06:00:00.000000Z" }
+    ]
+}
+```
+
+`capacity` is `null` when the admin has not set one. `kind` is `in` or `out`. `long_stays` counts vehicles inside for more than `open_ticket_hours`.
+
+### `GET /api/visits/inside?search=5678`
+
+The 20 vehicles that have been inside the longest. `search` is optional: part of a plate or token, where spaces and dashes don't matter.
+
+```json
+{
+    "visits": [
+        {
+            "id": "0b8f3c1e-5d0a-4c55-9a53-1f6f5f0c7a02", "plate": "TN02CD5678", "token_no": "A1-0002", "entry_at": "2027-01-10T03:00:00.000000Z",
+            "branch": "Central", "timezone": "Asia/Kolkata", "vehicle_type": "Car", "attendant": "Ravi",
+            "minutes": 180, "fee": 40, "long_stay": false
+        }
+    ]
+}
+```
+
+`fee` is the whole fee so far. Look the ticket up before taking money, because part of it may be paid online.
+
 ## Gate: shifts
 
 Payments join the shift that was open when they were taken, even if they sync after it ended.
