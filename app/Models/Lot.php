@@ -40,7 +40,7 @@ class Lot extends Model
 
     public function vehicleTypes(): HasMany
     {
-        return $this->hasMany(VehicleType::class)->orderBy('sort_order');
+        return $this->hasMany(VehicleType::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function rateRules(): HasMany

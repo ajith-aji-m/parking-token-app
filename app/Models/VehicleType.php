@@ -19,6 +19,12 @@ class VehicleType extends Model
         return ['active' => 'boolean', 'sort_order' => 'integer'];
     }
 
+    /** Types the gate offers for new entries. */
+    public function scopeActive($query)
+    {
+        return $query->where('active', true);
+    }
+
     public function lot(): BelongsTo
     {
         return $this->belongsTo(Lot::class);

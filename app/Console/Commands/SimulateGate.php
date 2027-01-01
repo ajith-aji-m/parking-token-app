@@ -28,7 +28,12 @@ class SimulateGate extends Command
 
             return self::FAILURE;
         }
-        $types = $lot->vehicleTypes()->pluck('id');
+        $types = $lot->vehicleTypes()->active()->pluck('id');
+        if ($types->isEmpty()) {
+            $this->error("No vehicle types are switched on at {$lot->name}.");
+
+            return self::FAILURE;
+        }
 
         for ($i = 0; $i < (int) $this->option('count'); $i++) {
             $inside = $lot->visits()->inside()->inRandomOrder()->first();

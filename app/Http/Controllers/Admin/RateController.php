@@ -41,19 +41,6 @@ class RateController extends AdminController
         ]);
     }
 
-    public function storeVehicleType(Request $request, Lot $branch): RedirectResponse
-    {
-        $this->authorizeLot($request, $branch);
-        $data = $request->validate([
-            'name' => ['required', 'string', 'max:40', Rule::unique('vehicle_types')->where('lot_id', $branch->id)],
-        ]);
-
-        $type = $branch->vehicleTypes()->create([...$data, 'sort_order' => $branch->vehicleTypes()->max('sort_order') + 1]);
-        $this->audit->log($request->user(), 'vehicle_type.created', $type, 'name', null, $type->name);
-
-        return back()->with('success', "{$type->name} added.");
-    }
-
     /**
      * Saving a rate adds a new rule from now on and keeps the old one, so past
      * visits are still priced by the rule that was valid when they came in.

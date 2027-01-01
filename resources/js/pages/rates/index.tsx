@@ -1,13 +1,16 @@
 import { AdminPage } from '@/components/admin-page';
 import { BranchPicker } from '@/components/branch-picker';
 import { FormField } from '@/components/form-field';
+import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { RuleSummary } from '@/components/rule-summary';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { formatRupees } from '@/lib/format';
 import { type VehicleTypeWithRate } from '@/types';
-import { useForm } from '@inertiajs/react';
+import { router, useForm } from '@inertiajs/react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { FormEventHandler, useState } from 'react';
 
 interface Props {
@@ -123,9 +126,49 @@ function RateEditor({ type, onDone }: { type: VehicleTypeWithRate; onDone: () =>
     );
 }
 
+function RenameForm({ type, onDone }: { type: VehicleTypeWithRate; onDone: () => void }) {
+    const { data, setData, patch, processing, errors } = useForm({ name: type.name });
+
+    return (
+        <form
+            className="flex flex-wrap items-end gap-2"
+            onSubmit={(e) => {
+                e.preventDefault();
+                patch(route('vehicle-types.rename', type.id), { preserveScroll: true, onSuccess: onDone });
+            }}
+        >
+            <FormField id={`name${type.id}`} label="Name" error={errors.name}>
+                <Input id={`name${type.id}`} autoFocus maxLength={40} value={data.name} onChange={(e) => setData('name', e.target.value)} />
+            </FormField>
+            <Button type="submit" disabled={processing || !data.name.trim()}>
+                Save name
+            </Button>
+            <Button type="button" variant="outline" onClick={onDone}>
+                Cancel
+            </Button>
+        </form>
+    );
+}
+
 export default function RatesIndex({ branches, branch, vehicleTypes }: Props) {
     const [editing, setEditing] = useState<number | null>(null);
+    const [renaming, setRenaming] = useState<number | null>(null);
+    const [confirming, setConfirming] = useState<VehicleTypeWithRate | null>(null);
+    const [busy, setBusy] = useState(false);
+    const [orderError, setOrderError] = useState<string>();
     const typeForm = useForm({ name: '' });
+
+    const visit = { preserveScroll: true, onStart: () => setBusy(true), onFinish: () => setBusy(false) };
+
+    const move = (index: number, by: 1 | -1) => {
+        const order = vehicleTypes.map((t) => t.id);
+        [order[index], order[index + by]] = [order[index + by], order[index]];
+        setOrderError(undefined);
+        router.put(route('vehicle-types.reorder', branch.id), { order }, { ...visit, onError: (errors) => setOrderError(errors.order) });
+    };
+
+    const setActive = (t: VehicleTypeWithRate, active: boolean) =>
+        router.patch(route('vehicle-types.active', t.id), { active }, { ...visit, onSuccess: () => setConfirming(null) });
 
     return (
         <AdminPage title="Rates" breadcrumbs={[{ title: 'Rates', href: '/rates' }]}>
@@ -135,19 +178,55 @@ export default function RatesIndex({ branches, branch, vehicleTypes }: Props) {
                 actions={<BranchPicker branches={branches} value={branch.id} allowAll={false} routeName="rates.index" />}
             />
 
+            <InputError message={orderError} />
             <div className="grid gap-4">
-                {vehicleTypes.map((t) => (
+                {vehicleTypes.map((t, i) => (
                     <section key={t.id} className="bg-card rounded-xl border p-4">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                             <div>
-                                <h2 className="font-semibold">{t.name}</h2>
+                                {renaming === t.id ? (
+                                    <RenameForm type={t} onDone={() => setRenaming(null)} />
+                                ) : (
+                                    <h2 className="font-semibold">
+                                        {t.name}
+                                        {!t.active && <span className="text-muted-foreground font-normal"> · switched off</span>}
+                                    </h2>
+                                )}
                                 <RuleSummary type={t} />
                             </div>
-                            {editing !== t.id && (
-                                <Button variant="outline" size="sm" onClick={() => setEditing(t.id)}>
-                                    {t.current_rate_rule ? 'Change rate' : 'Set rate'}
+                            <div className="flex flex-wrap items-center gap-1">
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-label={`Move ${t.name} up`}
+                                    disabled={busy || i === 0}
+                                    onClick={() => move(i, -1)}
+                                >
+                                    <ArrowUp />
                                 </Button>
-                            )}
+                                <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    aria-label={`Move ${t.name} down`}
+                                    disabled={busy || i === vehicleTypes.length - 1}
+                                    onClick={() => move(i, 1)}
+                                >
+                                    <ArrowDown />
+                                </Button>
+                                {renaming !== t.id && (
+                                    <Button variant="ghost" size="sm" onClick={() => setRenaming(t.id)}>
+                                        Rename
+                                    </Button>
+                                )}
+                                <Button variant="ghost" size="sm" disabled={busy} onClick={() => (t.active ? setConfirming(t) : setActive(t, true))}>
+                                    {t.active ? 'Switch off' : 'Switch on'}
+                                </Button>
+                                {editing !== t.id && (
+                                    <Button variant="outline" size="sm" onClick={() => setEditing(t.id)}>
+                                        {t.current_rate_rule ? 'Change rate' : 'Set rate'}
+                                    </Button>
+                                )}
+                            </div>
                         </div>
                         {t.preview.length > 0 && editing !== t.id && (
                             <dl className="mt-3 flex flex-wrap gap-2 text-xs">
@@ -183,6 +262,24 @@ export default function RatesIndex({ branches, branch, vehicleTypes }: Props) {
                     Add
                 </Button>
             </form>
+
+            <Dialog open={!!confirming} onOpenChange={(open) => !open && setConfirming(null)}>
+                <DialogContent>
+                    <DialogTitle>Switch off {confirming?.name}?</DialogTitle>
+                    <DialogDescription>
+                        The gate app won't offer it for new entries at {branch.name}. Vehicles already inside can still leave and pay at their rate,
+                        and past visits stay as they are.
+                    </DialogDescription>
+                    <DialogFooter className="gap-2">
+                        <DialogClose asChild>
+                            <Button variant="outline">Keep on</Button>
+                        </DialogClose>
+                        <Button variant="destructive" disabled={busy} onClick={() => confirming && setActive(confirming, false)}>
+                            Switch off
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
         </AdminPage>
     );
 }

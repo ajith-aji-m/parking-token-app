@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\AttendantController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\RateController;
+use App\Http\Controllers\Admin\VehicleTypeController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -21,7 +22,10 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::patch('attendants/{attendant}/toggle', [AttendantController::class, 'toggle'])->name('attendants.toggle');
 
     Route::get('rates', [RateController::class, 'index'])->name('rates.index');
-    Route::post('branches/{branch}/vehicle-types', [RateController::class, 'storeVehicleType'])->name('vehicle-types.store');
+    Route::post('branches/{branch}/vehicle-types', [VehicleTypeController::class, 'store'])->name('vehicle-types.store');
+    Route::put('branches/{branch}/vehicle-types/order', [VehicleTypeController::class, 'reorder'])->name('vehicle-types.reorder');
+    Route::patch('vehicle-types/{vehicleType}/name', [VehicleTypeController::class, 'rename'])->name('vehicle-types.rename');
+    Route::patch('vehicle-types/{vehicleType}/active', [VehicleTypeController::class, 'active'])->name('vehicle-types.active');
     Route::post('vehicle-types/{vehicleType}/rate', [RateController::class, 'storeRule'])->name('rate-rules.store');
 });
 
