@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M7.2** Live updates on the Vehicles inside page.
+Current focus: **M7.3** Attendants online now.
 
 ---
 
@@ -78,7 +78,7 @@ Starts at: `app/Events/LotActivity.php`, `routes/channels.php`, `resources/js/li
 Depends on: M5
 
 - [x] M7.1 Reverb + Echo, private `organisation.{id}` channel with auth, live Today dashboard, `parking:simulate` command (2026-12-30)
-- [ ] M7.2 Live updates on the Vehicles inside page (after M5.2).
+- [x] M7.2 Live updates on the Vehicles inside page (after M5.2). (2027-01-01: shared `useLiveUpdates` hook and `LiveDot`, also used by Today; checked in two browser tabs, 1 to 3 s)
 - [ ] M7.3 Show which attendants are online now (presence channel per branch, joined by the mobile app).
 - [ ] M7.4 Alert on the dashboard when a branch is near capacity or a ticket passes its long-stay limit.
 
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M7.2 Vehicles inside updates live. 124 tests pass.
 - 2027-01-01: M6.3 Payments list with daily totals per branch. M6 done. 124 tests pass.
 - 2027-01-01: M6.2 Shift cash check page. 121 tests pass.
 - 2027-01-01: M6.1 ShiftService: start, end, cash handed over and difference. 116 tests pass.

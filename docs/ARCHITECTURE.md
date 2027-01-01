@@ -129,7 +129,7 @@ VisitService::recordEntry / recordExit / closeNoExit
    └─ event(LotActivity)         (after DB commit, pushed to the Redis queue)
         └─ queue:work            (broadcasts to Reverb)
              └─ Reverb           (private channel organisation.{id}, event "lot.activity")
-                  └─ Echo in pages/dashboard.tsx
+                  └─ Echo in hooks/use-live-updates.ts (Today, Vehicles inside)
                        └─ router.reload({ only: [...] })   (one debounced partial reload)
 ```
 

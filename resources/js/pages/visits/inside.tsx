@@ -1,9 +1,11 @@
 import { AdminPage } from '@/components/admin-page';
 import { BranchPicker } from '@/components/branch-picker';
+import { LiveDot } from '@/components/live-dot';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
 import { PlateLink } from '@/components/plate-link';
 import { Badge } from '@/components/ui/badge';
+import { useLiveUpdates } from '@/hooks/use-live-updates';
 import { formatMinutes, formatRupees, formatTime } from '@/lib/format';
 import { type Paginated } from '@/types';
 import { usePoll } from '@inertiajs/react';
@@ -30,7 +32,8 @@ interface Props {
 }
 
 export default function VehiclesInside({ branches, branchId, visits, stats }: Props) {
-    // Time inside and fees grow on their own, so refresh them every minute.
+    const live = useLiveUpdates(['visits', 'stats']);
+    // Time inside and fees grow on their own, so refresh them every minute too.
     usePoll(60_000, { only: ['visits', 'stats'] });
 
     return (
@@ -38,7 +41,12 @@ export default function VehiclesInside({ branches, branchId, visits, stats }: Pr
             <PageHeader
                 title="Vehicles inside"
                 description="Longest stay first. The fee is what each vehicle would pay if it left now."
-                actions={<BranchPicker branches={branches} value={branchId} routeName="visits.inside" />}
+                actions={
+                    <>
+                        <LiveDot live={live} />
+                        <BranchPicker branches={branches} value={branchId} routeName="visits.inside" />
+                    </>
+                }
             />
 
             <div className="flex flex-wrap items-center gap-2 text-sm">

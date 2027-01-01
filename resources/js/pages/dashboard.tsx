@@ -1,14 +1,14 @@
 import { AdminPage } from '@/components/admin-page';
 import { BranchPicker } from '@/components/branch-picker';
+import { LiveDot } from '@/components/live-dot';
 import { PageHeader } from '@/components/page-header';
 import { PlateLink } from '@/components/plate-link';
 import { Stat } from '@/components/stat';
-import { getEcho } from '@/lib/echo';
+import { useLiveUpdates } from '@/hooks/use-live-updates';
 import { formatRupees, formatTime } from '@/lib/format';
 import { type SharedData } from '@/types';
-import { router, usePage } from '@inertiajs/react';
+import { usePage } from '@inertiajs/react';
 import { Car, IndianRupee, MapPin, Smartphone, Users } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 
 type Stats = { branches: number; attendants: number; inside: number; todayEntries: number; cash: number; upi: number };
 type Recent = {
@@ -33,29 +33,7 @@ interface Props {
 
 export default function Dashboard({ branches, branchId, stats, byAttendant, recent }: Props) {
     const { auth } = usePage<SharedData>().props;
-    const [live, setLive] = useState(false);
-    const reloadTimer = useRef<number | undefined>(undefined);
-
-    // Live updates: each gate event triggers one partial reload, debounced so a
-    // rush of cars at the gate becomes a single request.
-    useEffect(() => {
-        const echo = getEcho();
-        const orgId = auth.organisation?.id;
-        if (!echo || !orgId) return;
-
-        const channel = echo.private(`organisation.${orgId}`);
-        channel.listen('.lot.activity', () => {
-            window.clearTimeout(reloadTimer.current);
-            reloadTimer.current = window.setTimeout(() => router.reload({ only: ['stats', 'byAttendant', 'recent'] }), 400);
-        });
-        channel.subscribed(() => setLive(true));
-        channel.error(() => setLive(false));
-
-        return () => {
-            window.clearTimeout(reloadTimer.current);
-            echo.leave(`organisation.${orgId}`);
-        };
-    }, [auth.organisation?.id]);
+    const live = useLiveUpdates(['stats', 'byAttendant', 'recent']);
 
     return (
         <AdminPage title="Today" breadcrumbs={[{ title: 'Today', href: '/dashboard' }]}>
@@ -64,10 +42,7 @@ export default function Dashboard({ branches, branchId, stats, byAttendant, rece
                 description={auth.organisation?.name}
                 actions={
                     <>
-                        <span className="text-muted-foreground flex items-center gap-1.5 text-xs" aria-live="polite">
-                            <span className={`size-2 rounded-full ${live ? 'bg-green-500' : 'bg-orange-400'}`} />
-                            {live ? 'Live' : 'Not live'}
-                        </span>
+                        <LiveDot live={live} />
                         <BranchPicker branches={branches} value={branchId} routeName="dashboard" />
                     </>
                 }
