@@ -58,6 +58,7 @@ How the parking token backend and admin web app are built, and how the mobile ga
 - **StayReport**: entries by hour of the branch's day, and stays past each branch's limit. Cancelled entries don't count.
 - **ReportRange**: the days or months a report covers, shared by the page and its export.
 - **ReportFile**: writes a report to Excel (openspout, read in chunks) or PDF (dompdf). `MakeReportExport` runs it on the queue for a `report_exports` row, and the page checks every 2 seconds until it is ready. Files sit on the private disk, and `model:prune` removes them after 7 days.
+- **AuditTrail**: reads the audit log back in plain words. A new action needs a name in `AuditTrail::ACTIONS`.
 - **AuditLogger**: one row per change, with who, what field, old and new value.
 - **AttendantActivityReport**: per attendant and time range, vehicles entered and exited, cash and UPI collected, and minutes signed in (each session clipped to the range). One grouped query per figure for all matching attendants; only the attendant list is paginated. Days are midnight to midnight in the branch's time zone.
 - Visit and payment times are converted to UTC before saving, because Eloquent drops a Carbon's offset when it writes a timestamp.

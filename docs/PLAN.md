@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M9.3** Excel and PDF export (in progress).
+Current focus: **M9.4** Audit log page (in progress).
 
 ---
 
@@ -101,7 +101,7 @@ Depends on: M5, M6
 - [x] M9.1 Daily and monthly totals per branch, by Cash and UPI. (2027-01-01: Reports page with a chart, totals by branch and by day or month, 2 tests)
 - [x] M9.2 Busiest hours chart and long-stay vehicles. (2027-01-01: `StayReport`, two more sections on Reports, 2 tests)
 - [x] M9.3 Export to Excel and PDF as a queued job, with a download link when ready. (2027-01-01: `ReportFile` on the queue, files kept 7 days; 60,000 payments took 5 s; `composer dev` no longer stops its worker after 60 s, 4 tests)
-- [ ] M9.4 Audit log page: filter by user, action and date.
+- [x] M9.4 Audit log page: filter by user, action and date. (2027-01-01: `AuditTrail` shows every change in plain words; a test fails if a new action has no name, 4 tests)
 
 ## M10 Ticket QR and pay from slip
 Starts at: new public route `/t/{visit}` (signed URL)
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M9.4 Audit log page. M9 done. 171 tests pass.
 - 2027-01-01: M9.3 Excel and PDF report export. 167 tests pass.
 - 2027-01-01: M9.2 Busiest hours and long stays. 163 tests pass.
 - 2027-01-01: M9.1 Reports page with daily and monthly totals. 161 tests pass.

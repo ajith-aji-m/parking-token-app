@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AttendantActivityController;
 use App\Http\Controllers\Admin\AttendantController;
+use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PaymentController;
@@ -34,6 +35,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::patch('attendants/{attendant}/toggle', [AttendantController::class, 'toggle'])->name('attendants.toggle');
 
     Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
+    Route::get('audit', AuditLogController::class)->name('audit.index');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
     Route::post('reports/exports', [ReportExportController::class, 'store'])->name('reports.exports.store');
     Route::get('reports/exports/{export}', [ReportExportController::class, 'download'])->name('reports.exports.download')->whereUuid('export');

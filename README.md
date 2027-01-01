@@ -36,7 +36,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it is built) and 
 - **Gate app API** ([docs/API.md](docs/API.md)): attendants sign in with phone, PIN and device id and get a token. Wrong PINs are limited, and switching someone off, moving them or changing their PIN signs their phone out. `GET /api/config` gives the phone its branch, vehicle types and rates. `POST /api/sync` takes entries and exits recorded offline, as often as needed, and answers row by row. `GET /api/visits/lookup` finds a ticket by plate or QR with its cost so far. Attendants start a shift and end it with a cash count from the phone. Admins sign in with their email and password for the owner screens: today, vehicles inside, history and staff on/off.
 - Full data model for the next modules: visits (entries and exits), payments, shifts, attendant sessions and the audit log.
 - Gate logic in `App\Services\VisitService`: entry, exit with fee and payment, forgotten-ticket close on re-entry, idempotent on the phone's UUID.
-- Every admin change (business details, branch, attendant, rate) is written to the audit log.
+- Every admin change (business details, branch, attendant, rate) is written to the audit log. The Audit log page shows who changed what in plain words, by person, kind of change and date.
 
 ## Requirements
 
@@ -177,7 +177,7 @@ npm run build             # production frontend build
 app/
   Enums/                  Role, VisitStatus, PaymentMethod, RuleType
   Events/LotActivity.php  realtime gate event (Reverb)
-  Http/Controllers/Admin/ Dashboard, Branch, Attendant, Rate, VehicleType, Visit, Shift, Payment, Report
+  Http/Controllers/Admin/ Dashboard, Branch, Attendant, Rate, VehicleType, Visit, Shift, Payment, Report, AuditLog
   Http/Controllers/Api/   endpoints for the gate app
   Http/Middleware/        EnsureUserIsAdmin, EnsureUserIsAttendant, EnsureUserIsOwner
   Jobs/                   MakeReportExport
@@ -187,9 +187,9 @@ app/
                           OwnerAccess, TodaySummary, BranchAlerts,
                           VehicleTypeService, RateService, GateConfig, GateSync, VehiclesInside, VisitHistory,
                           PaymentReport, StayReport, ReportRange, ReportFile,
-                          AttendantActivityReport, AuditLogger
+                          AttendantActivityReport, AuditLogger, AuditTrail
 database/migrations/      full data model
-resources/js/pages/       dashboard, branches/*, attendants/*, rates/*, visits/*, shifts/*, payments/*, reports/*
+resources/js/pages/       dashboard, branches/*, attendants/*, rates/*, visits/*, shifts/*, payments/*, reports/*, audit/*
 routes/api.php            gate app routes
 routes/web.php            admin routes, routes/channels.php for Reverb
 docs/                     ARCHITECTURE.md, API.md, PLAN.md
