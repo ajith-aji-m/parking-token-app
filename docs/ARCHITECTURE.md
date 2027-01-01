@@ -51,13 +51,14 @@ How the parking token backend and admin web app are built, and how the mobile ga
 - **VehicleTypeService**: add, rename, reorder and switch a branch's vehicle types on or off. Types are never deleted. The gate offers only `VehicleType::active()` types, but the server still accepts an entry with a switched-off one, so a late sync from an offline phone isn't lost.
 - **TodaySummary**: the figures on Today. The day starts at midnight in each branch's own time zone.
 - **BranchAlerts**: branches that are 90% full or more, or hold vehicles past their long-stay limit.
-- **VehiclesInside**: a page of open tickets, longest stay first, with each branch's own long-stay limit. Fees come from `VisitService::feesSoFar`, which loads the rules for the whole page in one query and picks them the same way an exit does.
+- **VehiclesInside**: a page of open tickets, longest stay first, with each branch's own long-stay limit. Fees come from `VisitService::feesSoFar`, which takes the rules from `OrganisationCache` and picks them the same way an exit does.
 - **OwnerAccess**: owner sign-in for the app, limited to 5 tries a minute per email and network.
 - **VisitHistory**: visits by plate prefix, time-in range, branch and status, newest first.
 - **PaymentReport**: payments in a date range, and totals per day or month and branch, where a day is the branch's own day.
 - **StayReport**: entries by hour of the branch's day, and stays past each branch's limit. Cancelled entries don't count.
 - **ReportRange**: the days or months a report covers, shared by the page and its export.
 - **ReportFile**: writes a report to Excel (openspout, read in chunks) or PDF (dompdf). `MakeReportExport` runs it on the queue for a `report_exports` row, and the page checks every 2 seconds until it is ready. Files sit on the private disk, and `model:prune` removes them after 7 days.
+- **OrganisationCache**: each organisation's branches and rate rules, kept in Redis for lists and filters. Saving a `Lot` or `RateRule` model clears it once the change is committed, so change them through the models, not with bulk updates. Exits are always priced from the database.
 - **AuditTrail**: reads the audit log back in plain words. A new action needs a name in `AuditTrail::ACTIONS`.
 - **AuditLogger**: one row per change, with who, what field, old and new value.
 - **AttendantActivityReport**: per attendant and time range, vehicles entered and exited, cash and UPI collected, and minutes signed in (each session clipped to the range). One grouped query per figure for all matching attendants; only the attendant list is paginated. Days are midnight to midnight in the branch's time zone.
@@ -126,7 +127,7 @@ The goal is that nothing is slow anywhere, at the gate or on the dashboard.
 2. **Paginate every list** (15 to 20 rows) and select only the columns the page needs.
 3. **Partial reloads.** When a live event arrives, the dashboard asks Inertia for only `stats`, `byAttendant` and `recent`, debounced to 400 ms so a rush at the gate becomes one request.
 4. **Queue anything slow.** Broadcasts are queued (`ShouldBroadcast`) and sent after the commit (`ShouldDispatchAfterCommit`). Exports and SMS will be queued too.
-5. **Redis** for sessions, cache and queues. Cache config, routes and events in production with `php artisan optimize`.
+5. **Redis** for sessions, cache and queues. Branches and rate rules are cached per organisation. Cache config, routes and events in production with `php artisan optimize`.
 6. **Code-split frontend.** Each page is its own chunk; the WebSocket client loads only on pages that use it.
 7. **Idempotent writes.** UUIDs from the phone mean the API can retry without locking or duplicate checks across tables.
 

@@ -37,7 +37,7 @@ class QueryCountTest extends AdminTestCase
         'audit.index' => '',
         'reports.index' => '',
         'shifts.index' => '',
-        'rates.index' => 'hours=5',
+        'rates.index' => 'hours=5&minutes=0',
         'business.edit' => '',
         'api.owner.today' => '',
         'api.owner.inside' => '',
@@ -70,6 +70,7 @@ class QueryCountTest extends AdminTestCase
         foreach (range(1, 3) as $i) {
             $this->grow();
         }
+        $this->queries($url); // the new branches and rates cleared the cache
         $many = $this->queries($url);
 
         $this->assertCount(count($few), $many, "{$url} runs more queries with more data:\n".implode("\n", $many));

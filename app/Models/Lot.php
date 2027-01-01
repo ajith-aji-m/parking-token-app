@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Role;
+use App\Services\OrganisationCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,8 @@ class Lot extends Model
     protected static function booted(): void
     {
         static::creating(fn (Lot $lot) => $lot->ticket_key ??= bin2hex(random_bytes(16)));
+        static::saved(fn (Lot $lot) => OrganisationCache::forget($lot->organisation_id));
+        static::deleted(fn (Lot $lot) => OrganisationCache::forget($lot->organisation_id));
     }
 
     protected function casts(): array

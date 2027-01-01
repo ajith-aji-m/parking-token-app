@@ -15,7 +15,7 @@ class DashboardController extends AdminController
     public function __invoke(Request $request, TodaySummary $today, BranchAlerts $alerts): Response
     {
         $org = $this->organisation($request);
-        $lots = $org->lots()->orderBy('name')->get(['id', 'name', 'timezone']);
+        $lots = $this->branches($request);
         $branchId = $request->integer('branch') ?: null;
         $shown = $branchId && $lots->contains('id', $branchId) ? $lots->where('id', $branchId) : $lots;
         $summary = $today->run($shown);

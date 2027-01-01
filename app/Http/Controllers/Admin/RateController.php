@@ -26,7 +26,7 @@ class RateController extends AdminController
             return to_route('branches.create')->with('success', 'Add a branch first, then set its rates.');
         }
 
-        $lot = Lot::findOrFail($request->integer('branch') ?: $branches[0]->id);
+        $lot = Lot::findOrFail($request->integer('branch') ?: $branches[0]['id']);
         $this->authorizeLot($request, $lot);
 
         $types = $lot->vehicleTypes()->with('currentRateRule')->get();

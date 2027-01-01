@@ -85,7 +85,7 @@ class OwnerController extends AdminController
     private function lots(Request $request): Collection
     {
         $branchId = $request->integer('branch') ?: null;
-        $lots = $this->organisation($request)->lots()->when($branchId, fn ($q) => $q->whereKey($branchId))->orderBy('name')->get(['id', 'name', 'timezone']);
+        $lots = $this->branches($request)->when($branchId, fn ($all) => $all->where('id', $branchId)->values());
         abort_if($branchId && $lots->isEmpty(), 404);
 
         return $lots;

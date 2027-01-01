@@ -26,7 +26,7 @@ class VehiclesInside
             ->first();
 
         $page = Visit::inside()->whereIn('lot_id', $lotIds)
-            ->with(['lot:id,name,timezone,open_ticket_hours', 'vehicleType:id,name', 'entryUser:id,name'])
+            ->with(['lot:id,organisation_id,name,timezone,open_ticket_hours', 'vehicleType:id,name', 'entryUser:id,name'])
             ->orderBy('entry_at')->orderBy('id')
             ->paginate($perPage, ['id', 'lot_id', 'plate', 'vehicle_type_id', 'token_no', 'entry_at', 'entry_user_id'], total: $count->inside)
             ->withQueryString();

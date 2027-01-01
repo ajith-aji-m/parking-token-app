@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Lot;
 use App\Models\Organisation;
+use App\Services\OrganisationCache;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 
 abstract class AdminController extends Controller
@@ -25,6 +27,12 @@ abstract class AdminController extends Controller
 
     protected function branchOptions(Request $request): array
     {
-        return $this->organisation($request)->lots()->orderBy('name')->get(['id', 'name'])->all();
+        return $this->branches($request)->map->only(['id', 'name'])->all();
+    }
+
+    /** @return Collection<int, Lot> the organisation's branches with id, name and timezone, by name */
+    protected function branches(Request $request): Collection
+    {
+        return app(OrganisationCache::class)->branches($request->user()->organisation_id);
     }
 }

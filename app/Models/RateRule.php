@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\RuleType;
+use App\Services\OrganisationCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,14 @@ class RateRule extends Model
         'lot_id', 'vehicle_type_id', 'rule_type', 'first_minutes', 'first_fee', 'per_hour_fee',
         'daily_cap', 'day_fee', 'grace_minutes', 'valid_from', 'created_by_user_id',
     ];
+
+    protected static function booted(): void
+    {
+        // Looked up without loading the relation, which would end up in the audit log.
+        $forget = fn (RateRule $rule) => OrganisationCache::forget(Lot::whereKey($rule->lot_id)->value('organisation_id'));
+        static::saved($forget);
+        static::deleted($forget);
+    }
 
     protected function casts(): array
     {

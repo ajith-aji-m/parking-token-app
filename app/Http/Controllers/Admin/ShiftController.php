@@ -21,7 +21,7 @@ class ShiftController extends AdminController
             'date' => ['nullable', 'date_format:Y-m-d'],
         ]);
 
-        $lots = $this->organisation($request)->lots()->orderBy('name')->get(['id', 'name', 'timezone']);
+        $lots = $this->branches($request);
         $lot = isset($data['branch']) ? $lots->find($data['branch']) ?? abort(404) : null;
         $tz = $lot->timezone ?? self::DEFAULT_TIMEZONE;
         $day = isset($data['date']) ? Carbon::createFromFormat('Y-m-d', $data['date'], $tz)->startOfDay() : null;

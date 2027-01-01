@@ -24,7 +24,7 @@ class PaymentController extends AdminController
             'to' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:from'],
         ], ['to.after_or_equal' => 'The end date must be on or after the start date.']);
 
-        $lots = $this->organisation($request)->lots()->orderBy('name')->get(['id', 'name', 'timezone']);
+        $lots = $this->branches($request);
         $lot = isset($data['branch']) ? $lots->find($data['branch']) ?? abort(404) : null;
         $tz = $lot->timezone ?? self::DEFAULT_TIMEZONE;
         $lotIds = $lot ? collect([$lot->id]) : $lots->pluck('id');

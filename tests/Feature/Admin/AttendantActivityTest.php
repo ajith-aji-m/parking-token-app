@@ -117,6 +117,7 @@ class AttendantActivityTest extends AdminTestCase
             return $n;
         };
 
+        $count(); // the first run also caches the branches
         $before = $count();
         User::factory()->count(6)->attendant($this->lot)->create();
         $this->assertSame($before, $count());

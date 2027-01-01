@@ -22,7 +22,7 @@ use Illuminate\Validation\ValidationException;
  */
 class VisitService
 {
-    public function __construct(private FeeCalculator $fees, private AuditLogger $audit, private ShiftService $shifts) {}
+    public function __construct(private FeeCalculator $fees, private AuditLogger $audit, private ShiftService $shifts, private OrganisationCache $cache) {}
 
     /** Open ticket for the same plate at this lot, if any (forgotten exit). */
     public function openTicket(Lot $lot, string $plate): ?Visit
@@ -214,7 +214,7 @@ class VisitService
 
     /**
      * What each open visit would cost at `$at`, with the rule from its time in, or
-     * null when no rate was set. One query for the whole list.
+     * null when no rate was set. Needs each visit's `lot` with its organisation_id.
      *
      * @param  Collection<int, Visit>  $visits
      * @return array<string, float|null> by visit id
@@ -222,13 +222,10 @@ class VisitService
     public function feesSoFar(Collection $visits, Carbon $at): array
     {
         // Same order as ruleFor(): the first rule that had started wins.
-        $rules = RateRule::whereIn('vehicle_type_id', $visits->pluck('vehicle_type_id')->unique())
-            ->whereIn('lot_id', $visits->pluck('lot_id')->unique())
-            ->orderByDesc('valid_from')->orderByDesc('id')
-            ->get()->groupBy('vehicle_type_id');
+        $rules = $visits->pluck('lot.organisation_id')->unique()->mapWithKeys(fn (int $id) => [$id => $this->cache->rateRules($id)]);
 
         return $visits->mapWithKeys(function (Visit $visit) use ($rules, $at) {
-            $rule = $rules->get($visit->vehicle_type_id)?->first(fn (RateRule $r) => $r->lot_id === $visit->lot_id && $r->valid_from->lte($visit->entry_at));
+            $rule = $rules[$visit->lot->organisation_id]->get($visit->vehicle_type_id)?->first(fn (RateRule $r) => $r->lot_id === $visit->lot_id && $r->valid_from->lte($visit->entry_at));
 
             return [$visit->id => $rule ? $this->fees->calculate($rule, $this->minutesInside($visit, $at)) : null];
         })->all();

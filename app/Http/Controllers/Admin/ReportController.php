@@ -16,7 +16,7 @@ class ReportController extends AdminController
     public function index(ReportRequest $request, PaymentReport $payments, StayReport $stays): Response
     {
         $data = $request->validated();
-        $lots = $this->organisation($request)->lots()->orderBy('name')->get(['id', 'name', 'timezone']);
+        $lots = $this->branches($request);
         $lot = isset($data['branch']) ? $lots->find($data['branch']) ?? abort(404) : null;
         $lotIds = $lot ? collect([$lot->id]) : $lots->pluck('id');
         $range = ReportRange::make($data['by'] ?? 'day', $lot->timezone ?? self::DEFAULT_TIMEZONE, $data['from'] ?? null, $data['to'] ?? null);

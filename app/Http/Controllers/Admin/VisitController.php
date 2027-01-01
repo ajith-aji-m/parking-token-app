@@ -41,7 +41,7 @@ class VisitController extends AdminController
     public function history(VisitHistoryRequest $request, VisitHistory $history): Response
     {
         $data = $request->validated();
-        $lots = $this->organisation($request)->lots()->orderBy('name')->get(['id', 'name', 'timezone']);
+        $lots = $this->branches($request);
         $lot = isset($data['branch']) ? $lots->find($data['branch']) ?? abort(404) : null;
         $tz = $lot->timezone ?? self::DEFAULT_TIMEZONE;
         $result = $history->filter($lot ? collect([$lot->id]) : $lots->pluck('id'), $tz, $data);
