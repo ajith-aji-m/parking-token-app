@@ -13,6 +13,7 @@ use App\Models\Visit;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Gate logic shared by the mobile sync API (next module) and the demo command.
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  */
 class VisitService
 {
-    public function __construct(private FeeCalculator $fees) {}
+    public function __construct(private FeeCalculator $fees, private AuditLogger $audit) {}
 
     /** Open ticket for the same plate at this lot, if any (forgotten exit). */
     public function openTicket(Lot $lot, string $plate): ?Visit
@@ -39,7 +40,8 @@ class VisitService
             // Times from the phone carry their own offset (e.g. +05:30). Store them as UTC.
             $entryAt = Carbon::parse($data['entry_at'] ?? now())->utc();
 
-            if ($old = $this->openTicket($lot, $plate)) {
+            // Locked, so an exit happening at the same moment finishes first.
+            if ($old = $lot->visits()->inside()->where('plate', $plate)->latest('entry_at')->lockForUpdate()->first()) {
                 $this->closeNoExit($old, $attendant, 're-entry');
             }
 
@@ -105,15 +107,50 @@ class VisitService
     /** Close a forgotten ticket with no charge. */
     public function closeNoExit(Visit $visit, User $by, string $reason): void
     {
-        $visit->update([
-            'status' => VisitStatus::ClosedNoExit,
-            'closed_at' => now(),
-            'closed_by_user_id' => $by->id,
-            'close_reason' => $reason,
-        ]);
+        $this->endWithoutCharge($visit, $by, $reason, VisitStatus::ClosedNoExit, 'visit.closed_no_exit', 'closed');
+    }
 
-        app(AuditLogger::class)->log($by, 'visit.closed_no_exit', $visit, 'status', 'inside', 'closed_no_exit', $visit->id);
-        event(LotActivity::fromVisit($visit, 'closed'));
+    /** Cancel an entry that was a mistake. */
+    public function cancel(Visit $visit, User $by, string $reason): void
+    {
+        $this->endWithoutCharge($visit, $by, $reason, VisitStatus::Cancelled, 'visit.cancelled', 'cancelled');
+    }
+
+    public function correctPlate(Visit $visit, User $by, string $plate, string $reason): void
+    {
+        DB::transaction(function () use ($visit, $by, $plate, $reason) {
+            $visit = Visit::whereKey($visit->id)->lockForUpdate()->firstOrFail();
+            $plate = $this->normalisePlate($plate);
+            $old = $visit->plate;
+
+            if ($plate === '' || strlen($plate) > 16) {
+                throw ValidationException::withMessages(['plate' => 'Enter a plate of up to 16 letters and numbers.']);
+            }
+            if ($plate === $old) {
+                throw ValidationException::withMessages(['plate' => 'This is already the plate.']);
+            }
+            if ($visit->status === VisitStatus::Inside && $this->openTicket($visit->lot, $plate)) {
+                throw ValidationException::withMessages(['plate' => "{$plate} already has an open ticket at this branch."]);
+            }
+
+            $visit->update(['plate' => $plate]);
+            $this->audit->log($by, 'visit.plate_corrected', $visit, 'plate', $old, $plate, $visit->id, $reason);
+            event(LotActivity::fromVisit($visit, 'corrected'));
+        });
+    }
+
+    private function endWithoutCharge(Visit $visit, User $by, string $reason, VisitStatus $status, string $action, string $event): void
+    {
+        DB::transaction(function () use ($visit, $by, $reason, $status, $action, $event) {
+            $visit = Visit::whereKey($visit->id)->lockForUpdate()->firstOrFail();
+            if ($visit->status !== VisitStatus::Inside) {
+                throw ValidationException::withMessages(['reason' => 'This vehicle is no longer inside.']);
+            }
+
+            $visit->update(['status' => $status, 'closed_at' => now(), 'closed_by_user_id' => $by->id, 'close_reason' => $reason]);
+            $this->audit->log($by, $action, $visit, 'status', VisitStatus::Inside->value, $status->value, $visit->id, $reason);
+            event(LotActivity::fromVisit($visit, $event));
+        });
     }
 
     public function ruleFor(Visit $visit): ?RateRule

@@ -11,7 +11,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
 /**
- * Fired on every entry, exit or close. Broadcast through Reverb (queued, after
+ * Fired on every entry, exit, close or correction. Broadcast through Reverb (queued, after
  * the DB commit) so the admin dashboard updates live without polling.
  */
 class LotActivity implements ShouldBroadcast, ShouldDispatchAfterCommit
@@ -21,7 +21,7 @@ class LotActivity implements ShouldBroadcast, ShouldDispatchAfterCommit
     public function __construct(
         public int $organisationId,
         public int $lotId,
-        public string $type,     // entry | exit | closed
+        public string $type,     // entry | exit | closed | cancelled | corrected
         public string $visitId,
         public string $plate,
         public ?float $amount = null,

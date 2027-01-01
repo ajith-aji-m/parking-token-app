@@ -11,7 +11,7 @@ class AuditLog extends Model
 
     protected $fillable = [
         'organisation_id', 'user_id', 'visit_id', 'subject_type', 'subject_id',
-        'action', 'field', 'old_value', 'new_value',
+        'action', 'field', 'old_value', 'new_value', 'reason',
     ];
 
     public function user(): BelongsTo

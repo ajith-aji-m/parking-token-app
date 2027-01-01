@@ -43,7 +43,7 @@ How the parking token backend and admin web app are built, and how the mobile ga
 ### Services
 
 - **FeeCalculator**: pure maths, no database. Hourly rules (first period fee, per started extra hour, optional daily cap per 24 h block, free minutes) and per-day rules. The mobile app will mirror this logic so it can price an exit offline; the server re-checks on sync.
-- **VisitService**: the gate rules. `recordEntry` (normalises the plate, closes a forgotten open ticket for the same plate with no charge, issues a token if the phone didn't send one), `recordExit` (locks the row, prices it with the rule valid at time in, records the payment against the open shift), `closeNoExit`. Every write is idempotent on the phone-made UUID, so a retried sync never makes duplicates.
+- **VisitService**: the gate rules. `recordEntry` (normalises the plate, closes a forgotten open ticket for the same plate with no charge, issues a token if the phone didn't send one), `recordExit` (locks the row, prices it with the rule valid at time in, records the payment against the open shift), and the admin's `closeNoExit`, `cancel` (both only while inside) and `correctPlate`, which each need a reason. Every write is idempotent on the phone-made UUID, so a retried sync never makes duplicates.
 - **ShiftService**: `end` locks the shift, totals its cash and UPI from its payments and audits it. Ending an ended shift changes nothing.
 - **AttendantService**: `switchOn` and `switchOff`. Switching off is refused while the attendant has an open shift at any branch, unless the admin ends it in the same step.
 - **RateService**: `change` adds a new rule from now on and audits it; `copy` does that for every switched-on type of another branch, matching types by name (ignoring case), adding missing ones and skipping rates that are already the same.
@@ -99,7 +99,7 @@ organisations 1─* audit_logs
 | `visits` | UUID made on the phone. `plate` (confirmed) and `plate_raw` (what the reader saw), token, who and when for entry and exit, `minutes`, `fee`, `status` (`inside`, `exited`, `closed_no_exit`, `cancelled`), close fields, `synced_at`. |
 | `payments` | UUID. Separate from visits so part payments and refunds work later. `method`: `cash`, `upi`, `online`. Linked to the attendant's open shift. |
 | `shifts` | Shift cash check: `cash_expected` (sum of cash payments), `cash_handed_over`, `upi_total`, `difference`, who checked it. |
-| `audit_logs` | Every plate edit, close, fee change and admin change. |
+| `audit_logs` | Every plate edit, close, cancel, fee change and admin change, with a `reason` for changes to a visit. |
 
 ### Indexes on hot paths
 

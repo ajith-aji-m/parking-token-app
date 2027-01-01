@@ -1,5 +1,6 @@
 import { AdminPage } from '@/components/admin-page';
 import { PageHeader } from '@/components/page-header';
+import { VisitActions } from '@/components/visit-actions';
 import { formatMinutes, formatRupees, formatTime } from '@/lib/format';
 import { paymentMethodLabels, visitStatusLabels, type PaymentMethod, type VisitStatus } from '@/lib/visits';
 import { type ReactNode } from 'react';
@@ -30,6 +31,7 @@ interface Props {
         field: string | null;
         old_value: string | null;
         new_value: string | null;
+        reason: string | null;
         created_at: string;
         user: string | null;
     }[];
@@ -37,6 +39,8 @@ interface Props {
 
 const actionLabels: Record<string, string> = {
     'visit.closed_no_exit': 'Closed with no charge',
+    'visit.cancelled': 'Cancelled',
+    'visit.plate_corrected': 'Plate corrected',
 };
 const valueLabel = (value: string | null) => (value === null ? 'none' : (visitStatusLabels[value as VisitStatus] ?? value));
 
@@ -69,7 +73,11 @@ export default function VisitShow({ visit, branch, payments, audit }: Props) {
                 { title: visit.plate, href: `/visits/${visit.id}` },
             ]}
         >
-            <PageHeader title={visit.plate} description={[visit.vehicle_type, branch.name, `Token ${visit.token_no}`].join(' · ')} />
+            <PageHeader
+                title={visit.plate}
+                description={[visit.vehicle_type, branch.name, `Token ${visit.token_no}`].join(' · ')}
+                actions={<VisitActions visit={visit} />}
+            />
 
             <Panel title="Visit">
                 <dl className="grid grid-cols-2 gap-4 p-4 md:grid-cols-4">
@@ -129,6 +137,7 @@ export default function VisitShow({ visit, branch, payments, audit }: Props) {
                                             {valueLabel(a.old_value)} → {valueLabel(a.new_value)}
                                         </div>
                                     )}
+                                    {a.reason && <div>Reason: {a.reason}</div>}
                                     <div className="text-muted-foreground text-xs">
                                         {time(a.created_at)} · {a.user ?? 'Unknown'}
                                     </div>

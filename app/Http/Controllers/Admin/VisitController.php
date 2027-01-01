@@ -9,6 +9,7 @@ use App\Models\Visit;
 use App\Services\VehiclesInside;
 use App\Services\VisitHistory;
 use App\Services\VisitService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
@@ -17,6 +18,8 @@ use Inertia\Response;
 
 class VisitController extends AdminController
 {
+    private const REASON = ['reason' => ['required', 'string', 'max:200']];
+
     /** Vehicles inside now, at one branch or all of them. */
     public function inside(Request $request, VehiclesInside $vehicles): Response
     {
@@ -103,9 +106,35 @@ class VisitController extends AdminController
                 'user' => $p->user?->name,
             ]),
             'audit' => $visit->auditLogs->map(fn (AuditLog $a) => [
-                ...$a->only(['id', 'action', 'field', 'old_value', 'new_value', 'created_at']),
+                ...$a->only(['id', 'action', 'field', 'old_value', 'new_value', 'reason', 'created_at']),
                 'user' => $a->user?->name,
             ]),
         ]);
+    }
+
+    public function correctPlate(Request $request, Visit $visit, VisitService $visits): RedirectResponse
+    {
+        $this->authorizeLot($request, $visit->lot);
+        $data = $request->validate(['plate' => ['required', 'string', 'max:20'], ...self::REASON]);
+
+        $visits->correctPlate($visit, $request->user(), $data['plate'], $data['reason']);
+
+        return back()->with('success', 'Plate corrected.');
+    }
+
+    public function close(Request $request, Visit $visit, VisitService $visits): RedirectResponse
+    {
+        $this->authorizeLot($request, $visit->lot);
+        $visits->closeNoExit($visit, $request->user(), $request->validate(self::REASON)['reason']);
+
+        return back()->with('success', 'Visit closed with no charge.');
+    }
+
+    public function cancel(Request $request, Visit $visit, VisitService $visits): RedirectResponse
+    {
+        $this->authorizeLot($request, $visit->lot);
+        $visits->cancel($visit, $request->user(), $request->validate(self::REASON)['reason']);
+
+        return back()->with('success', 'Visit cancelled.');
     }
 }

@@ -19,6 +19,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('visits/inside', [VisitController::class, 'inside'])->name('visits.inside');
     Route::get('visits/history', [VisitController::class, 'history'])->name('visits.history');
     Route::get('visits/{visit}', [VisitController::class, 'show'])->name('visits.show')->whereUuid('visit');
+    Route::patch('visits/{visit}/plate', [VisitController::class, 'correctPlate'])->name('visits.plate')->whereUuid('visit');
+    Route::patch('visits/{visit}/close', [VisitController::class, 'close'])->name('visits.close')->whereUuid('visit');
+    Route::patch('visits/{visit}/cancel', [VisitController::class, 'cancel'])->name('visits.cancel')->whereUuid('visit');
 
     Route::resource('branches', BranchController::class)->except(['destroy'])->parameters(['branches' => 'branch']);
 
