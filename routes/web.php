@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\RateController;
 use App\Http\Controllers\Admin\VehicleTypeController;
+use App\Http\Controllers\Admin\VisitController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -14,6 +15,8 @@ Route::get('/', fn () => auth()->check() ? to_route('dashboard') : Inertia::rend
 // Admin web app. Attendants never sign in here; they use the mobile app.
 Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+    Route::get('visits/inside', [VisitController::class, 'inside'])->name('visits.inside');
 
     Route::resource('branches', BranchController::class)->except(['destroy'])->parameters(['branches' => 'branch']);
 

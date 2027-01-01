@@ -11,6 +11,7 @@ use App\Models\RateRule;
 use App\Models\User;
 use App\Models\Visit;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -70,7 +71,7 @@ class VisitService
             }
 
             $exitAt = ($exitAt ?? now())->copy()->utc();
-            $minutes = (int) max(0, $visit->entry_at->diffInMinutes($exitAt));
+            $minutes = $this->minutesInside($visit, $exitAt);
             $rule = $this->ruleFor($visit);
             $fee = $rule ? $this->fees->calculate($rule, $minutes) : 0.0;
 
@@ -122,6 +123,33 @@ class VisitService
             ->where('valid_from', '<=', $visit->entry_at)
             ->orderByDesc('valid_from')->orderByDesc('id')
             ->first();
+    }
+
+    public function minutesInside(Visit $visit, Carbon $until): int
+    {
+        return (int) max(0, $visit->entry_at->diffInMinutes($until));
+    }
+
+    /**
+     * What each open visit would cost at `$at`, with the rule from its time in, or
+     * null when no rate was set. One query for the whole list.
+     *
+     * @param  Collection<int, Visit>  $visits
+     * @return array<string, float|null> by visit id
+     */
+    public function feesSoFar(Collection $visits, Carbon $at): array
+    {
+        // Same order as ruleFor(): the first rule that had started wins.
+        $rules = RateRule::whereIn('vehicle_type_id', $visits->pluck('vehicle_type_id')->unique())
+            ->whereIn('lot_id', $visits->pluck('lot_id')->unique())
+            ->orderByDesc('valid_from')->orderByDesc('id')
+            ->get()->groupBy('vehicle_type_id');
+
+        return $visits->mapWithKeys(function (Visit $visit) use ($rules, $at) {
+            $rule = $rules->get($visit->vehicle_type_id)?->first(fn (RateRule $r) => $r->lot_id === $visit->lot_id && $r->valid_from->lte($visit->entry_at));
+
+            return [$visit->id => $rule ? $this->fees->calculate($rule, $this->minutesInside($visit, $at)) : null];
+        })->all();
     }
 
     public function normalisePlate(string $plate): string

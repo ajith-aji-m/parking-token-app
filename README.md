@@ -28,6 +28,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it is built) and 
 - **Attendants**: add with name, 10-digit mobile and 4-digit PIN, assign or move to a branch, reset PIN, switch off (with a confirm step) and on. An attendant with an open shift can only be switched off by ending the shift too, which totals its cash and UPI. An activity report shows, per attendant and date range, vehicles entered and exited, cash and GPay/UPI collected and time signed in, for one branch or all.
 - **Rates**: per branch and vehicle type, hourly (first period, per extra hour, daily cap, free minutes) or a fixed fee per day. Saving keeps the old rule, so cars already inside keep their rate. Each rate shows a fee preview, and a "Try a stay" box shows what every type pays for any hours and minutes. All rates can be copied from one branch to another. Vehicle types can be added, renamed, reordered and switched off; a switched-off type isn't offered at the gate, and its past visits stay.
 - **Today dashboard**: vehicles inside, entries today, cash and GPay/UPI today, collection by attendant and latest entries, filterable by branch, updating live over Reverb.
+- **Vehicles inside**: every open ticket at one or all branches, longest stay first, with time in, attendant and the fee so far. Stays past the branch's limit are highlighted. Refreshes every minute.
 - Full data model for the next modules: visits (entries and exits), payments, shifts, attendant sessions and the audit log.
 - Gate logic in `App\Services\VisitService`: entry, exit with fee and payment, forgotten-ticket close on re-entry, idempotent on the phone's UUID.
 - Every admin change (business details, branch, attendant, rate) is written to the audit log.
@@ -170,15 +171,15 @@ npm run build             # production frontend build
 app/
   Enums/                  Role, VisitStatus, PaymentMethod, RuleType
   Events/LotActivity.php  realtime gate event (Reverb)
-  Http/Controllers/Admin/ Dashboard, Branch, Attendant, Rate, VehicleType
+  Http/Controllers/Admin/ Dashboard, Branch, Attendant, Rate, VehicleType, Visit
   Http/Middleware/        EnsureUserIsAdmin
   Models/                 Organisation, Lot (branch), User, VehicleType, RateRule,
                           Visit, Payment, Shift, AttendantSession, AuditLog
   Services/               FeeCalculator, VisitService, ShiftService, AttendantService,
-                          VehicleTypeService, RateService,
+                          VehicleTypeService, RateService, VehiclesInside,
                           AttendantActivityReport, AuditLogger
 database/migrations/      full data model
-resources/js/pages/       dashboard, branches/*, attendants/*, rates/*
+resources/js/pages/       dashboard, branches/*, attendants/*, rates/*, visits/*
 routes/web.php            admin routes, routes/channels.php for Reverb
 docs/                     ARCHITECTURE.md, PLAN.md
 .claude/commands/         Claude Code slash commands (/next-task)

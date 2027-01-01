@@ -48,6 +48,7 @@ How the parking token backend and admin web app are built, and how the mobile ga
 - **AttendantService**: `switchOn` and `switchOff`. Switching off is refused while the attendant has an open shift at any branch, unless the admin ends it in the same step.
 - **RateService**: `change` adds a new rule from now on and audits it; `copy` does that for every switched-on type of another branch, matching types by name (ignoring case), adding missing ones and skipping rates that are already the same.
 - **VehicleTypeService**: add, rename, reorder and switch a branch's vehicle types on or off. Types are never deleted. The gate offers only `VehicleType::active()` types, but the server still accepts an entry with a switched-off one, so a late sync from an offline phone isn't lost.
+- **VehiclesInside**: a page of open tickets, longest stay first, with each branch's own long-stay limit. Fees come from `VisitService::feesSoFar`, which loads the rules for the whole page in one query and picks them the same way an exit does.
 - **AuditLogger**: one row per change, with who, what field, old and new value.
 - **AttendantActivityReport**: per attendant and time range, vehicles entered and exited, cash and UPI collected, and minutes signed in (each session clipped to the range). One grouped query per figure for all matching attendants; only the attendant list is paginated. Days are midnight to midnight in the branch's time zone.
 - Visit and payment times are converted to UTC before saving, because Eloquent drops a Carbon's offset when it writes a timestamp.
@@ -62,7 +63,7 @@ Each module is a vertical slice: migration, model, service, controller, page and
 | M2 | Organisations and branches | `BranchController` (index, show, create, edit), `Settings/OrganisationController`, `pages/branches/*`, `pages/settings/business.tsx` | M1 |
 | M3 | Attendants | `AttendantController`, `pages/attendants/*` | M2 |
 | M4 | Vehicle types and rates | `RateController`, `VehicleTypeController`, `FeeCalculator`, `pages/rates/index.tsx` | M2 |
-| M5 | Visits (entries and exits) | `VisitService`, `Visit` | M3, M4 |
+| M5 | Visits (entries and exits) | `VisitService`, `VisitController`, `pages/visits/*`, `Visit` | M3, M4 |
 | M6 | Payments and shifts | `Payment`, `Shift`, shift service | M5 |
 | M7 | Realtime | `LotActivity`, `routes/channels.php`, `resources/js/lib/echo.ts` | M5 |
 | M8 | Mobile API and sync | `routes/api.php`, Sanctum | M5, M6 |

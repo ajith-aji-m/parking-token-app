@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M5.2** Vehicles inside page.
+Current focus: **M5.3** History page.
 
 ---
 
@@ -59,7 +59,7 @@ Starts at: `app/Services/VisitService.php`, `app/Models/Visit.php`
 Depends on: M3, M4
 
 - [x] M5.1 `VisitService`: entry, exit with fee and payment, forgotten-ticket close on re-entry, idempotent on UUID, tests (2026-12-30)
-- [ ] M5.2 Vehicles inside page: live list per branch with plate, type, time in, attendant and fee so far; long stays past `open_ticket_hours` highlighted. Paginated, uses the partial index.
+- [x] M5.2 Vehicles inside page: live list per branch with plate, type, time in, attendant and fee so far; long stays past `open_ticket_hours` highlighted. Paginated, uses the partial index. (2027-01-01: /visits/inside for one or all branches, longest stay first, refreshes every minute; `VehiclesInside` service, `VisitService::feesSoFar` prices a page in one query; fixed query count; on 200k rows Postgres picks `visits_lot_status_idx` over the partial index, under 0.1 ms; 4 tests)
 - [ ] M5.3 History page: search by plate (prefix match) or date range, filters for branch and status, paginated.
 - [ ] M5.4 Visit detail page: entry and exit times and attendants, fee, payments and the audit trail for that visit.
 - [ ] M5.5 Admin actions on a visit: correct the plate, close with no charge, cancel. Each writes to the audit log and needs a reason.
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M5.2 Vehicles inside page with fee so far and long stays. 93 tests pass.
 - 2027-01-01: M4.6 Copy rates between branches. M4 done. 89 tests pass.
 - 2027-01-01: M4.5 "Try a stay" box on the Rates page. 87 tests pass.
 - 2027-01-01: M4.4 Rename, reorder and switch off vehicle types on the Rates page. 85 tests pass.
