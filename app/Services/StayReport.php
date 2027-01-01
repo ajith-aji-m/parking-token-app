@@ -32,7 +32,7 @@ class StayReport
      *
      * @param  Collection<int, int>  $lotIds
      */
-    public function longStays(Collection $lotIds, Carbon $from, Carbon $to, int $perPage = 10): LengthAwarePaginator
+    public function longStays(Collection $lotIds, Carbon $from, Carbon $to, int $perPage = 10, ?int $page = null): LengthAwarePaginator
     {
         $left = 'coalesce(visits.exit_at, visits.closed_at, ?::timestamptz)';
 
@@ -42,7 +42,7 @@ class StayReport
             ->select(['visits.id', 'visits.plate', 'visits.vehicle_type_id', 'visits.entry_at', 'visits.status', 'visits.fee', 'lots.name as branch', 'lots.timezone', 'lots.open_ticket_hours'])
             ->selectRaw("floor(extract(epoch from {$left} - visits.entry_at) / 60)::int as stayed", [now()])
             ->orderByDesc('stayed')->orderBy('visits.id')
-            ->paginate($perPage, pageName: 'stays')->withQueryString()
+            ->paginate($perPage, pageName: 'stays', page: $page)->withQueryString()
             ->through(fn (Visit $v) => [
                 ...$v->only(['id', 'plate', 'entry_at', 'status', 'fee', 'branch', 'timezone', 'open_ticket_hours']),
                 'vehicle_type' => $v->vehicleType->name,

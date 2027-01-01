@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\RateController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\ReportExportController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\VehicleTypeController;
 use App\Http\Controllers\Admin\VisitController;
@@ -34,6 +35,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
 
     Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
     Route::get('reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::post('reports/exports', [ReportExportController::class, 'store'])->name('reports.exports.store');
+    Route::get('reports/exports/{export}', [ReportExportController::class, 'download'])->name('reports.exports.download')->whereUuid('export');
 
     Route::get('shifts', [ShiftController::class, 'index'])->name('shifts.index');
     Route::patch('shifts/{shift}/check', [ShiftController::class, 'check'])->name('shifts.check');

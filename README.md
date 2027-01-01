@@ -32,7 +32,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it is built) and 
 - **History**: find visits by the start of a plate, dates, branch and status. Shows the last 7 days until you search. Each plate opens its visit: times, attendants, fee, payments and every change made to it. The admin can correct a plate, close a forgotten ticket with no charge or cancel a mistaken entry, always with a reason. An open visit shows what it would cost now and how that adds up.
 - **Shifts**: what each attendant should hand over, by branch and day. The admin enters the cash counted, sees if it is short or over, and marks the shift checked.
 - **Payments**: every payment by branch, method and date, with cash and UPI totals per branch per day.
-- **Reports**: cash and UPI collected per day or month, as a chart and per branch, the busiest hours of the day, and vehicles that stayed past the limit.
+- **Reports**: cash and UPI collected per day or month, as a chart and per branch, the busiest hours of the day, and vehicles that stayed past the limit. Any report can be downloaded as Excel (with every payment) or PDF; the file is made on the queue and kept for a week.
 - **Gate app API** ([docs/API.md](docs/API.md)): attendants sign in with phone, PIN and device id and get a token. Wrong PINs are limited, and switching someone off, moving them or changing their PIN signs their phone out. `GET /api/config` gives the phone its branch, vehicle types and rates. `POST /api/sync` takes entries and exits recorded offline, as often as needed, and answers row by row. `GET /api/visits/lookup` finds a ticket by plate or QR with its cost so far. Attendants start a shift and end it with a cash count from the phone. Admins sign in with their email and password for the owner screens: today, vehicles inside, history and staff on/off.
 - Full data model for the next modules: visits (entries and exits), payments, shifts, attendant sessions and the audit log.
 - Gate logic in `App\Services\VisitService`: entry, exit with fee and payment, forgotten-ticket close on re-entry, idempotent on the phone's UUID.
@@ -40,7 +40,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) (how it is built) and 
 
 ## Requirements
 
-- PHP 8.3+ with `pdo_pgsql`, `redis` (phpredis) and `pcntl` extensions
+- PHP 8.3+ with `pdo_pgsql`, `redis` (phpredis), `pcntl`, `intl` and `zip` extensions
 - Composer 2
 - Node 20+ and npm
 - PostgreSQL 14+ (16 recommended)
@@ -166,6 +166,7 @@ npm run build             # production frontend build
 ## Production notes
 
 - `npm run build`, then `php artisan optimize` (config, route, event and view caches).
+- Run `php artisan schedule:run` every minute from cron. It removes old report files.
 - Run `php artisan reverb:start` and `php artisan queue:work redis --tries=3` under Supervisor or systemd, and restart both on deploy (`php artisan queue:restart`, `php artisan reverb:restart`).
 - Put Reverb behind Nginx with TLS and set `REVERB_SCHEME=https`, `REVERB_PORT=443`.
 - Keep Postgres and Redis on the same private network as the app.
@@ -179,12 +180,13 @@ app/
   Http/Controllers/Admin/ Dashboard, Branch, Attendant, Rate, VehicleType, Visit, Shift, Payment, Report
   Http/Controllers/Api/   endpoints for the gate app
   Http/Middleware/        EnsureUserIsAdmin, EnsureUserIsAttendant, EnsureUserIsOwner
+  Jobs/                   MakeReportExport
   Models/                 Organisation, Lot (branch), User, VehicleType, RateRule,
                           Visit, Payment, Shift, AttendantSession, AuditLog
   Services/               FeeCalculator, VisitService, ShiftService, AttendantService, AttendantAccess,
                           OwnerAccess, TodaySummary, BranchAlerts,
                           VehicleTypeService, RateService, GateConfig, GateSync, VehiclesInside, VisitHistory,
-                          PaymentReport, StayReport,
+                          PaymentReport, StayReport, ReportRange, ReportFile,
                           AttendantActivityReport, AuditLogger
 database/migrations/      full data model
 resources/js/pages/       dashboard, branches/*, attendants/*, rates/*, visits/*, shifts/*, payments/*, reports/*

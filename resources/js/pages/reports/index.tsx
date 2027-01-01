@@ -4,6 +4,7 @@ import InputError from '@/components/input-error';
 import { PageHeader } from '@/components/page-header';
 import { Pagination } from '@/components/pagination';
 import { PlateLink } from '@/components/plate-link';
+import { ReportExports, type ReportExport } from '@/components/report-exports';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -33,6 +34,7 @@ interface Props {
     periods: string[];
     hours: number[];
     longStays: Paginated<LongStay>;
+    exports: ReportExport[];
     branches: { id: number; name: string }[];
     filters: { branch: number | null; by: 'day' | 'month'; from: string; to: string };
     limits: { day: number; month: number };
@@ -86,7 +88,7 @@ function MoneyHead({ first }: { first: string[] }) {
     );
 }
 
-export default function Reports({ rows, periods, hours, longStays, branches, filters, limits }: Props) {
+export default function Reports({ rows, periods, hours, longStays, exports, branches, filters, limits }: Props) {
     const { errors } = usePage<SharedData & { errors: Record<string, string> }>().props;
     const [form, setForm] = useState({ branch: filters.branch ? String(filters.branch) : '', by: filters.by, from: filters.from, to: filters.to });
     const set = (field: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [field]: e.target.value });
@@ -143,6 +145,8 @@ export default function Reports({ rows, periods, hours, longStays, branches, fil
                     <InputError message={errors.to ?? errors.from ?? errors.by ?? errors.branch} />
                 </div>
             </form>
+
+            <ReportExports exports={exports} filters={filters} />
 
             <section aria-labelledby="money-heading" className="bg-card rounded-xl border p-4">
                 <h2 id="money-heading" className="mb-3 text-base font-semibold">
