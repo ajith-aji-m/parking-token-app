@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M6.1** ShiftService.
+Current focus: **M6.2** Shift cash check page.
 
 ---
 
@@ -69,7 +69,7 @@ Depends on: M3, M4
 Starts at: `app/Models/Payment.php`, `app/Models/Shift.php`, new `app/Services/ShiftService.php`
 Depends on: M5
 
-- [ ] M6.1 `ShiftService`: start shift, end shift (`end` exists since M3.4: computes cash expected and UPI total from payments), record cash handed over and the difference. Tests.
+- [x] M6.1 `ShiftService`: start shift, end shift (`end` exists since M3.4: computes cash expected and UPI total from payments), record cash handed over and the difference. Tests. (2027-01-01: `start` is safe to repeat, one open shift per attendant enforced by a unique index; `recordCash` can be corrected until the shift is checked; all audited; 5 tests)
 - [ ] M6.2 Shift cash check page: list shifts by branch and date with expected, handed over and difference; admin marks a shift checked.
 - [ ] M6.3 Payments list with Cash / UPI filter and daily totals per branch.
 
@@ -88,7 +88,7 @@ Depends on: M5, M6
 
 - [ ] M8.1 Install Sanctum (`php artisan install:api`). Attendant login with phone + PIN + device id returns a token and opens an `attendant_sessions` row; logout closes it; switched-off attendants refused; rate limited.
 - [ ] M8.2 `GET /api/config`: branch, vehicle types (switched-on only, `VehicleType::active()`), current rate rules, token prefix, UPI ID, auto-print.
-- [ ] M8.3 `POST /api/sync`: batch of entries, exits and payments with UUIDs, applied in order through `VisitService`; returns per-row results; server recalculates fees and flags mismatches. Idempotency tests.
+- [ ] M8.3 `POST /api/sync`: batch of entries, exits and payments with UUIDs, applied in order through `VisitService`; returns per-row results; server recalculates fees and flags mismatches. A payment that syncs after its shift has ended must still join that shift and update its totals (today `recordExit` only looks for an open shift). Idempotency tests.
 - [ ] M8.4 Lookup: open visit by plate or by visit UUID from the QR, scoped to the attendant's branch.
 - [ ] M8.5 Shift endpoints: start, end with cash count.
 - [ ] M8.6 Owner endpoints for the app's owner screens: today, vehicles inside, history, staff on/off.
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M6.1 ShiftService: start, end, cash handed over and difference. 116 tests pass.
 - 2027-01-01: M5.6 Cost so far on an open visit, line by line. M5 done. 111 tests pass.
 - 2027-01-01: M5.5 Correct a plate, close with no charge or cancel a visit, each with a reason. 108 tests pass.
 - 2027-01-01: M5.4 Visit detail page with payments and audit trail. 101 tests pass.
