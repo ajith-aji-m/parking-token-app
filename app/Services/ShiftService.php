@@ -86,4 +86,16 @@ class ShiftService
             return $shift;
         });
     }
+
+    /** An admin counts the cash and signs the shift off. After this its cash can't change. */
+    public function check(Shift $shift, User $admin, string|float $cash): Shift
+    {
+        return DB::transaction(function () use ($shift, $admin, $cash) {
+            $shift = $this->recordCash($shift, $admin, $cash);
+            $shift->update(['checked_by_user_id' => $admin->id, 'checked_at' => now()]);
+            $this->audit->log($admin, 'shift.checked', $shift, 'checked_at', null, $shift->checked_at->toIso8601String());
+
+            return $shift;
+        });
+    }
 }

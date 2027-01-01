@@ -3,13 +3,14 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { Car, History, IndianRupee, LayoutGrid, MapPin, Users } from 'lucide-react';
+import { Car, History, IndianRupee, LayoutGrid, MapPin, Users, Wallet } from 'lucide-react';
 import AppLogo from './app-logo';
 
 const mainNavItems: NavItem[] = [
     { title: 'Today', url: '/dashboard', icon: LayoutGrid },
     { title: 'Vehicles inside', url: '/visits/inside', icon: Car },
     { title: 'History', url: '/visits/history', icon: History },
+    { title: 'Shifts', url: '/shifts', icon: Wallet },
     { title: 'Branches', url: '/branches', icon: MapPin },
     { title: 'Attendants', url: '/attendants', icon: Users },
     { title: 'Rates', url: '/rates', icon: IndianRupee },

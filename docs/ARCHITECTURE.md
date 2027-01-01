@@ -44,7 +44,7 @@ How the parking token backend and admin web app are built, and how the mobile ga
 
 - **FeeCalculator**: pure maths, no database. Hourly rules (first period fee, per started extra hour, optional daily cap per 24 h block, free minutes) and per-day rules. `breakdown` explains a fee as lines that add up to it. The mobile app will mirror this logic so it can price an exit offline; the server re-checks on sync.
 - **VisitService**: the gate rules. `recordEntry` (normalises the plate, closes a forgotten open ticket for the same plate with no charge, issues a token if the phone didn't send one), `recordExit` (locks the row, prices it with the rule valid at time in, records the payment against the open shift), and the admin's `closeNoExit`, `cancel` (both only while inside) and `correctPlate`, which each need a reason. Every write is idempotent on the phone-made UUID, so a retried sync never makes duplicates.
-- **ShiftService**: `start` opens a shift at the attendant's branch, or returns the one already open. `recordCash` saves the cash handed over and the difference (handed over minus expected, so a shortage is negative) until the shift is checked. `end` locks the shift, totals its cash and UPI from its payments and audits it. Ending an ended shift changes nothing.
+- **ShiftService**: `start` opens a shift at the attendant's branch, or returns the one already open. `recordCash` saves the cash handed over and the difference (handed over minus expected, so a shortage is negative) until the shift is checked. `check` records the admin's count and signs the shift off. `end` locks the shift, totals its cash and UPI from its payments and audits it. Ending an ended shift changes nothing.
 - **AttendantService**: `switchOn` and `switchOff`. Switching off is refused while the attendant has an open shift at any branch, unless the admin ends it in the same step.
 - **RateService**: `change` adds a new rule from now on and audits it; `copy` does that for every switched-on type of another branch, matching types by name (ignoring case), adding missing ones and skipping rates that are already the same.
 - **VehicleTypeService**: add, rename, reorder and switch a branch's vehicle types on or off. Types are never deleted. The gate offers only `VehicleType::active()` types, but the server still accepts an entry with a switched-off one, so a late sync from an offline phone isn't lost.
@@ -107,7 +107,7 @@ organisations 1─* audit_logs
 - `visits (lot_id, status)`, `(lot_id, plate varchar_pattern_ops)` (exact and prefix plate search), `(lot_id, entry_at)`, `(entry_user_id, entry_at)`, `(exit_user_id, exit_at)`, unique `(lot_id, token_no)`.
 - `payments (lot_id, paid_at)`, `(user_id, paid_at)`, `(shift_id)`, `(visit_id)`.
 - `shifts (user_id) WHERE ended_at IS NULL`: a unique partial index, so an attendant can only have one open shift.
-- `shifts (lot_id, user_id, started_at)`, `attendant_sessions (lot_id, user_id, login_at)`, `rate_rules (lot_id, vehicle_type_id, valid_from)`.
+- `shifts (lot_id, started_at)`, `(lot_id, user_id, started_at)`, `attendant_sessions (lot_id, user_id, login_at)`, `rate_rules (lot_id, vehicle_type_id, valid_from)`.
 
 ## Speed rules
 

@@ -45,6 +45,11 @@ class Shift extends Model
         return $this->belongsTo(Lot::class);
     }
 
+    public function checkedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'checked_by_user_id');
+    }
+
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);

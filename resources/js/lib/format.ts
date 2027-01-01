@@ -2,6 +2,11 @@ const rupee = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR
 
 export const formatRupees = (value: number | string | null | undefined) => rupee.format(Number(value ?? 0));
 
+const rupeePaise = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' });
+
+/** For cash counts, where paise matter: 480.5 -> "₹480.50", 480 -> "₹480". */
+export const formatRupeesExact = (value: number | string) => (Number(value) % 1 ? rupeePaise : rupee).format(Number(value));
+
 export const formatTime = (iso: string, timeZone = 'Asia/Kolkata') =>
     new Date(iso).toLocaleString('en-IN', { timeZone, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
