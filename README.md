@@ -164,13 +164,9 @@ npm run lint              # ESLint
 npm run build             # production frontend build
 ```
 
-## Production notes
+## Production
 
-- `npm run build`, then `php artisan optimize` (config, route, event and view caches).
-- Run `php artisan schedule:run` every minute from cron. It removes old report files.
-- Run `php artisan reverb:start` and `php artisan queue:work redis --tries=3` under Supervisor or systemd, and restart both on deploy (`php artisan queue:restart`, `php artisan reverb:restart`).
-- Put Reverb behind Nginx with TLS and set `REVERB_SCHEME=https`, `REVERB_PORT=443`.
-- Keep Postgres and Redis on the same private network as the app.
+See [docs/DEPLOY.md](docs/DEPLOY.md): Nginx, PHP-FPM, Supervisor for the queue and Reverb, TLS, updates and backups.
 
 ## Project layout
 
@@ -193,7 +189,7 @@ database/migrations/      full data model
 resources/js/pages/       dashboard, branches/*, attendants/*, rates/*, visits/*, shifts/*, payments/*, reports/*, audit/*
 routes/api.php            gate app routes
 routes/web.php            admin routes, routes/channels.php for Reverb
-docs/                     ARCHITECTURE.md, API.md, PLAN.md
+docs/                     ARCHITECTURE.md, API.md, DEPLOY.md, PLAN.md
 .claude/commands/         Claude Code slash commands (/next-task)
 ```
 

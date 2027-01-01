@@ -249,7 +249,7 @@ Ends the shift with the cash counted. **Sync first**, so the expected cash is ri
 
 ## Live channels
 
-The WebSocket server speaks the Pusher protocol (Laravel Reverb). Use `pusher-js` or Laravel Echo with the `REVERB_*` host, port and key, and the token for channel sign-in.
+The WebSocket server speaks the Pusher protocol (Laravel Reverb). Use `pusher-js` or Laravel Echo with the key in `REVERB_APP_KEY` and the public host and port (the `VITE_REVERB_*` values), and the token for channel sign-in.
 
 ### `POST /api/broadcasting/auth`
 
