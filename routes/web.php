@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AttendantActivityController;
 use App\Http\Controllers\Admin\AttendantController;
 use App\Http\Controllers\Admin\BranchController;
 use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\PaymentController;
 use App\Http\Controllers\Admin\RateController;
 use App\Http\Controllers\Admin\ShiftController;
 use App\Http\Controllers\Admin\VehicleTypeController;
@@ -29,6 +30,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('attendants/activity', AttendantActivityController::class)->name('attendants.activity');
     Route::resource('attendants', AttendantController::class)->except(['show', 'destroy']);
     Route::patch('attendants/{attendant}/toggle', [AttendantController::class, 'toggle'])->name('attendants.toggle');
+
+    Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
 
     Route::get('shifts', [ShiftController::class, 'index'])->name('shifts.index');
     Route::patch('shifts/{shift}/check', [ShiftController::class, 'check'])->name('shifts.check');

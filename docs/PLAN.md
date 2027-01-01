@@ -11,7 +11,7 @@ This file drives the work. The `/next-task` Claude Code command reads it, takes 
 - When a task is done, add the date and a one-line note after it, like `(2026-12-30: added X, 4 tests)`.
 - Work on the `staging` branch. One commit per task, message starting with the task id, e.g. `M5.2: Vehicles inside page`.
 
-Current focus: **M6.3** Payments list.
+Current focus: **M7.2** Live updates on the Vehicles inside page.
 
 ---
 
@@ -71,7 +71,7 @@ Depends on: M5
 
 - [x] M6.1 `ShiftService`: start shift, end shift (`end` exists since M3.4: computes cash expected and UPI total from payments), record cash handed over and the difference. Tests. (2027-01-01: `start` is safe to repeat, one open shift per attendant enforced by a unique index; `recordCash` can be corrected until the shift is checked; all audited; 5 tests)
 - [x] M6.2 Shift cash check page: list shifts by branch and date with expected, handed over and difference; admin marks a shift checked. (2027-01-01: /shifts by branch and the day a shift started; the admin enters the cash counted and it is final once checked; open shifts show their totals so far; 5 tests)
-- [ ] M6.3 Payments list with Cash / UPI filter and daily totals per branch.
+- [x] M6.3 Payments list with Cash / UPI filter and daily totals per branch. (2027-01-01: /payments with branch, method and date filters, up to 31 days; totals per branch's own day; `PaymentReport` service; 3 tests)
 
 ## M7 Realtime
 Starts at: `app/Events/LotActivity.php`, `routes/channels.php`, `resources/js/lib/echo.ts`
@@ -135,6 +135,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-01: M6.3 Payments list with daily totals per branch. M6 done. 124 tests pass.
 - 2027-01-01: M6.2 Shift cash check page. 121 tests pass.
 - 2027-01-01: M6.1 ShiftService: start, end, cash handed over and difference. 116 tests pass.
 - 2027-01-01: M5.6 Cost so far on an open visit, line by line. M5 done. 111 tests pass.

@@ -50,6 +50,7 @@ How the parking token backend and admin web app are built, and how the mobile ga
 - **VehicleTypeService**: add, rename, reorder and switch a branch's vehicle types on or off. Types are never deleted. The gate offers only `VehicleType::active()` types, but the server still accepts an entry with a switched-off one, so a late sync from an offline phone isn't lost.
 - **VehiclesInside**: a page of open tickets, longest stay first, with each branch's own long-stay limit. Fees come from `VisitService::feesSoFar`, which loads the rules for the whole page in one query and picks them the same way an exit does.
 - **VisitHistory**: visits by plate prefix, time-in range, branch and status, newest first.
+- **PaymentReport**: payments in a date range, and totals per day and branch, where a day is the branch's own day.
 - **AuditLogger**: one row per change, with who, what field, old and new value.
 - **AttendantActivityReport**: per attendant and time range, vehicles entered and exited, cash and UPI collected, and minutes signed in (each session clipped to the range). One grouped query per figure for all matching attendants; only the attendant list is paginated. Days are midnight to midnight in the branch's time zone.
 - Visit and payment times are converted to UTC before saving, because Eloquent drops a Carbon's offset when it writes a timestamp.

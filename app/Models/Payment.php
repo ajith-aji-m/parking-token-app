@@ -30,6 +30,11 @@ class Payment extends Model
         return $this->belongsTo(Visit::class);
     }
 
+    public function lot(): BelongsTo
+    {
+        return $this->belongsTo(Lot::class);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
