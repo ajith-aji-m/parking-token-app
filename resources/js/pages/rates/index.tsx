@@ -48,7 +48,7 @@ function RateEditor({ type, onDone }: { type: VehicleTypeWithRate; onDone: () =>
                         <input
                             type="radio"
                             name={`rule_type_${type.id}`}
-                            className="accent-[var(--brand-teal)]"
+                            className="accent-[var(--brand-iris)]"
                             checked={data.rule_type === t}
                             onChange={() => setData('rule_type', t)}
                         />

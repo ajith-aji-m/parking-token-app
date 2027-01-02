@@ -15,6 +15,10 @@
         <noscript><meta http-equiv="refresh" content="60"></noscript>
     @endif
     <title>{{ $visit ? "Parking ticket {$visit->token_no}" : 'Parking ticket' }}</title>
+    <meta name="theme-color" content="#4b3bdb">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.bunny.net">
+    <link href="https://fonts.bunny.net/css?family=sora:400,500,600,700,800|jetbrains-mono:700,800&display=swap" rel="stylesheet" />
     @vite('resources/css/app.css')
 </head>
 <body class="bg-background text-foreground min-h-screen font-sans antialiased">
@@ -25,7 +29,7 @@
                 <p class="text-muted-foreground mt-2 text-sm">If you just got it, wait a minute: this page checks again by itself. Otherwise, show your slip to the attendant.</p>
             </section>
         @else
-            <header class="bg-brand-teal rounded-xl p-4 text-white">
+            <header class="bg-brand-iris pt-view rounded-xl p-4 text-white">
                 <p class="text-sm opacity-90">{{ $visit->lot->organisation->name }}</p>
                 <h1 class="text-lg font-semibold">{{ $visit->lot->name }}</h1>
                 @if ($visit->lot->address)

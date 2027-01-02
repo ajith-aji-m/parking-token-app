@@ -1,4 +1,4 @@
-import AppLogoIcon from '@/components/app-logo-icon';
+import { ParkingMark } from '@/components/parking-mark';
 import { Button } from '@/components/ui/button';
 import { Head, Link } from '@inertiajs/react';
 
@@ -7,12 +7,10 @@ export default function Welcome() {
         <>
             <Head title="Welcome" />
             <div className="bg-background flex min-h-svh flex-col">
-                <header className="bg-brand-teal text-white">
+                <header className="bg-brand-iris text-white">
                     <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
                         <div className="flex items-center gap-2 font-semibold">
-                            <span className="bg-brand-yellow flex size-8 items-center justify-center rounded-md text-[hsl(175,60%,12%)]">
-                                <AppLogoIcon className="size-5 fill-current" />
-                            </span>
+                            <ParkingMark className="size-8" />
                             Parking Token
                         </div>
                         <Link href={route('login')} className="text-sm hover:underline">
@@ -20,7 +18,7 @@ export default function Welcome() {
                         </Link>
                     </div>
                 </header>
-                <main className="mx-auto flex max-w-5xl flex-1 flex-col justify-center gap-6 px-6 py-16">
+                <main className="pt-stagger mx-auto flex max-w-5xl flex-1 flex-col justify-center gap-6 px-6 py-16">
                     <h1 className="max-w-2xl text-4xl font-semibold tracking-tight">Replace the parking notebook with a phone.</h1>
                     <p className="text-muted-foreground max-w-xl text-lg">
                         Scan the plate, give a token, work out the fee at exit, and see every branch, attendant and rupee from one dashboard.

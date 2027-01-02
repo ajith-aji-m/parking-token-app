@@ -139,7 +139,7 @@ export function VehicleOut({
                             Paid cash
                         </Button>
                         <Button
-                            className="bg-brand-teal hover:bg-brand-teal/90 h-16 rounded-2xl text-lg font-bold text-white"
+                            className="bg-brand-iris hover:bg-brand-iris/90 h-16 rounded-2xl text-lg font-bold text-white"
                             disabled={busy}
                             onClick={() => letOut('upi')}
                         >

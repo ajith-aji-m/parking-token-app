@@ -64,7 +64,7 @@ export function GateHome({
 
             <div className="grid grid-cols-2 gap-3">
                 <BigButton label="Entry" icon={Plus} className="bg-primary text-primary-foreground" onClick={() => go('entry')} />
-                <BigButton label="Exit" icon={ArrowRight} className="bg-brand-teal text-white" onClick={() => go('exit')} />
+                <BigButton label="Exit" icon={ArrowRight} className="bg-brand-iris text-white" onClick={() => go('exit')} />
             </div>
 
             <div className="grid grid-cols-4 gap-2">

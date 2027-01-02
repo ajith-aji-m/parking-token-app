@@ -98,10 +98,16 @@ export function CameraBox({
             {on ? (
                 <>
                     <video ref={video} playsInline muted className="absolute inset-0 size-full object-cover" />
+                    {/* Corner marks and a slow scan line, so it is clear the camera is looking. */}
+                    <span aria-hidden="true" className="border-brand-mango absolute top-5 left-5 size-8 rounded-tl-xl border-t-4 border-l-4" />
+                    <span aria-hidden="true" className="border-brand-mango absolute top-5 right-5 size-8 rounded-tr-xl border-t-4 border-r-4" />
+                    <span aria-hidden="true" className="border-brand-mango absolute bottom-5 left-5 size-8 rounded-bl-xl border-b-4 border-l-4" />
+                    <span aria-hidden="true" className="border-brand-mango absolute right-5 bottom-5 size-8 rounded-br-xl border-r-4 border-b-4" />
+                    {!box && <span aria-hidden="true" className="bg-brand-mango/80 pt-sweep absolute inset-x-10 top-1/2 h-0.5 rounded-full" />}
                     {box && (
                         <span
                             aria-hidden="true"
-                            className="border-brand-yellow absolute rounded-md border-3"
+                            className="border-brand-mango absolute rounded-md border-3 motion-safe:transition-[left,top,width,height] motion-safe:duration-150"
                             style={{ left: `${box.x * 100}%`, top: `${box.y * 100}%`, width: `${box.w * 100}%`, height: `${box.h * 100}%` }}
                         />
                     )}
@@ -111,7 +117,7 @@ export function CameraBox({
                 </>
             ) : (
                 <>
-                    <ScanLine aria-hidden="true" className="text-brand-yellow size-8" />
+                    <ScanLine aria-hidden="true" className="text-brand-mango size-8" />
                     <span className="text-lg font-semibold">{label}</span>
                     {problem && (
                         <span role="alert" className="text-sm">

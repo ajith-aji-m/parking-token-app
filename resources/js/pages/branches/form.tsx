@@ -93,7 +93,7 @@ export default function BranchForm({ branch }: { branch: Branch | null }) {
                     <label className="flex items-center gap-2">
                         <input
                             type="checkbox"
-                            className="size-4 accent-[var(--brand-teal)]"
+                            className="size-4 accent-[var(--brand-iris)]"
                             checked={data.auto_print}
                             onChange={(e) => setData('auto_print', e.target.checked)}
                         />
@@ -102,7 +102,7 @@ export default function BranchForm({ branch }: { branch: Branch | null }) {
                     <label className="flex items-center gap-2">
                         <input
                             type="checkbox"
-                            className="size-4 accent-[var(--brand-teal)]"
+                            className="size-4 accent-[var(--brand-iris)]"
                             checked={data.active}
                             onChange={(e) => setData('active', e.target.checked)}
                         />

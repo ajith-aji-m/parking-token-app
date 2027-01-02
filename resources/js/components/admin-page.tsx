@@ -8,7 +8,7 @@ export function AdminPage({ title, breadcrumbs, children }: { title: string; bre
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title={title} />
-            <div className="flex flex-1 flex-col gap-5 p-4 md:p-6">
+            <div className="pt-page flex flex-1 flex-col gap-5 p-4 md:p-6">
                 <FlashMessage />
                 {children}
             </div>

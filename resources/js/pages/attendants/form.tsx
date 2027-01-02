@@ -36,7 +36,7 @@ export default function AttendantForm({ attendant, branches }: { attendant: Atte
             {branches.length === 0 ? (
                 <p className="text-sm">
                     Add a branch first.{' '}
-                    <Link className="text-brand-teal underline" href={route('branches.create')}>
+                    <Link className="text-brand-iris dark:text-brand-mango underline" href={route('branches.create')}>
                         Add branch
                     </Link>
                 </p>

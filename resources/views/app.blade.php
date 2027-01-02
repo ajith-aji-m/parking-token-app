@@ -6,8 +6,10 @@
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>
 
+        <meta name="theme-color" content="#4b3bdb">
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=instrument-sans:400,500,600" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=sora:400,500,600,700,800|jetbrains-mono:700,800&display=swap" rel="stylesheet" />
 
         @routes
         @viteReactRefresh

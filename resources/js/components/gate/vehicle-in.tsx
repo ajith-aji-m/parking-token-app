@@ -6,6 +6,7 @@ import { formatTime } from '@/lib/format';
 import { findByPlate, GateError, gateTime, keepTicket, nextToken, save, ticketLink, type GateConfig, type Issued, type Ticket } from '@/lib/gate';
 import { plateScanner, preparePlates } from '@/lib/plate';
 import { cn } from '@/lib/utils';
+import { LoaderCircle } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 /** Scan or type the plate, choose the vehicle and let it in. */
@@ -116,8 +117,9 @@ export function VehicleIn({
                 <label htmlFor="plate-in" className="text-sm font-semibold">
                     {photo ? 'Number plate · compare with the photo' : 'Number plate'}
                 </label>
-                {photo && <img src={photo} alt="The scanned number plate" className="mx-auto h-16 max-w-full rounded-lg object-contain" />}
+                {photo && <img src={photo} alt="The scanned number plate" className="pt-pop mx-auto h-16 max-w-full rounded-lg object-contain" />}
                 <Input
+                    key={photo || 'typed'}
                     id="plate-in"
                     value={plate}
                     onFocus={() => setCamera(false)}
@@ -127,7 +129,10 @@ export function VehicleIn({
                     autoCapitalize="characters"
                     spellCheck={false}
                     placeholder="TN 01 AB 1234"
-                    className="bg-card border-foreground h-15 rounded-2xl border-2 text-center font-mono text-2xl font-bold md:text-2xl"
+                    className={cn(
+                        'bg-card border-foreground h-15 rounded-2xl border-2 text-center font-mono text-2xl font-bold md:text-2xl',
+                        photo && 'pt-pop',
+                    )}
                 />
             </div>
 
@@ -144,8 +149,8 @@ export function VehicleIn({
                                 setError('');
                             }}
                             className={cn(
-                                'bg-card focus-visible:ring-ring flex h-17 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 text-sm font-semibold outline-none focus-visible:ring-2',
-                                typeId === t.id && 'border-brand-teal bg-brand-teal text-white',
+                                'bg-card focus-visible:ring-ring flex h-17 flex-col items-center justify-center gap-1 rounded-2xl border-2 px-1 text-sm font-semibold outline-none focus-visible:ring-2 motion-safe:transition-[background-color,border-color,color,transform] motion-safe:duration-150 motion-safe:active:scale-97',
+                                typeId === t.id && 'border-brand-iris bg-brand-iris text-white',
                             )}
                         >
                             <VehicleIcon name={t.name} className="size-6" />
@@ -163,7 +168,7 @@ export function VehicleIn({
             )}
 
             {inside ? (
-                <section role="alert" className="border-destructive bg-card space-y-3 rounded-2xl border-2 p-4">
+                <section role="alert" className="border-destructive bg-card pt-drop space-y-3 rounded-2xl border-2 p-4">
                     <p className="text-sm">
                         <strong>{inside.visit.plate} is already inside</strong> since {formatTime(inside.visit.entry_at, branch.timezone)}, token{' '}
                         {inside.visit.token_no}. A new entry closes that ticket with no charge.
@@ -179,6 +184,7 @@ export function VehicleIn({
                 </section>
             ) : (
                 <Button className="h-15 w-full rounded-2xl text-lg font-bold" disabled={busy}>
+                    {busy && <LoaderCircle aria-hidden="true" className="size-5 motion-safe:animate-spin" />}
                     {busy ? 'Saving…' : 'Confirm entry'}
                 </Button>
             )}

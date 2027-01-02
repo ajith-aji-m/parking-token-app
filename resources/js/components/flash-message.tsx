@@ -9,7 +9,7 @@ export function FlashMessage() {
     return (
         <div
             role="status"
-            className="border-brand-teal/30 bg-secondary text-secondary-foreground flex items-center gap-2 rounded-lg border px-4 py-3 text-sm"
+            className="border-brand-iris/30 bg-secondary pt-drop text-secondary-foreground flex items-center gap-2 rounded-lg border px-4 py-3 text-sm"
         >
             <CheckCircle2 className="size-4 shrink-0" />
             {flash.success}

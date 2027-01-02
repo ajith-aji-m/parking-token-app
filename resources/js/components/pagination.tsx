@@ -17,7 +17,7 @@ export function Pagination<T>({ page }: { page: Paginated<T> }) {
                             key={i}
                             href={link.url}
                             preserveScroll
-                            className={cn('rounded-md px-3 py-1.5', link.active ? 'bg-brand-teal text-white' : 'hover:bg-accent')}
+                            className={cn('rounded-md px-3 py-1.5', link.active ? 'bg-brand-iris text-white' : 'hover:bg-accent')}
                             dangerouslySetInnerHTML={{ __html: link.label }}
                         />
                     ) : (

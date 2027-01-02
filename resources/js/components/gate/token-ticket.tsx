@@ -10,9 +10,23 @@ export function TokenTicket({ ticket, timezone, onDone }: { ticket: Issued; time
 
     return (
         <div className="space-y-4">
-            <section className="bg-card overflow-hidden rounded-3xl shadow-lg">
+            <section className="bg-card pt-ticket overflow-hidden rounded-3xl shadow-lg">
                 <p className="bg-primary text-primary-foreground flex justify-between px-5 py-3 text-sm font-semibold">
-                    <span>{ticket.saved ? 'Entry saved' : 'Kept on this phone'}</span>
+                    <span className="flex items-center gap-2">
+                        <svg
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                            className="size-5"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="3"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <path className="pt-draw" d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                        {ticket.saved ? 'Entry saved' : 'Kept on this phone'}
+                    </span>
                     <span>Parking token</span>
                 </p>
                 <div className="flex items-center gap-4 p-5 pb-3">

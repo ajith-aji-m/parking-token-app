@@ -1,10 +1,18 @@
 import { SVGAttributes } from 'react';
 
-/** A simple "P" parking sign. */
+/** The parking P with an orange dot for the token. The P takes the text colour. */
 export default function AppLogoIcon(props: SVGAttributes<SVGElement>) {
     return (
-        <svg {...props} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <path d="M7 3h6.5a5.5 5.5 0 0 1 0 11H10.5v7H7V3Zm3.5 3.2v4.6h3a2.3 2.3 0 0 0 0-4.6h-3Z" />
+        <svg {...props} viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path
+                d="M17 36V12h9.5a8 8 0 0 1 0 16H17"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+            />
+            <circle cx="26.5" cy="20" r="3.2" fill="var(--brand-orange)" />
         </svg>
     );
 }

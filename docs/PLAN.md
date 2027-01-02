@@ -137,6 +137,7 @@ Depends on: none (can run alongside)
 
 Newest first. `/next-task` adds one line per finished task.
 
+- 2027-01-02: New look (Iris and Mango): iris and deep-orange palette with day and night, Sora and JetBrains Mono, P logo and favicon, gate splash and loaders, Entry/Exit switch, light motion on the gate page and admin pages (pt-* classes, reduced-motion safe). 219 tests pass.
 - 2027-01-01: M11.0a Plate scan from a distance. 219 tests pass.
 - 2027-01-01: M11.0 Attendant page in the browser with a plate scanner. 219 tests pass.
 - 2027-01-01: M10.3 Exit after an online payment. M10 done. 216 tests pass.

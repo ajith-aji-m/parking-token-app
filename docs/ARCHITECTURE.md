@@ -183,7 +183,10 @@ Requests and replies are in [API.md](API.md).
 ## Frontend
 
 - Inertia 2 + React 19 + TypeScript, Tailwind 4 and shadcn/ui components in `resources/js/components/ui`.
-- Palette: teal sidebar and header (`--brand-teal`), yellow primary buttons with dark text (`--primary` / `--brand-yellow`), white and light grey-green surfaces, and a deep teal dark mode. Colours are CSS variables in `resources/css/app.css`.
+- Palette (Iris and Mango): iris violet-blue sidebar, header and Exit (`--brand-iris`), deep orange primary buttons with white text (`--primary` / `--brand-orange`), mango for small highlights (`--brand-mango`), lilac-white surfaces, and a deep iris dark mode. Colours are CSS variables in `resources/css/app.css`.
+- Type: Sora for text and amounts, JetBrains Mono for number plates (Bunny Fonts, loaded in `app.blade.php`).
+- Logo: `components/parking-mark.tsx` (app tile) and `app-logo-icon.tsx` (the P alone); `public/favicon.svg` matches.
+- Motion: `pt-*` classes in `app.css`. Only transform and opacity move, 150-250 ms, with a strong ease-out; screens fade up, the token slip slides in, the camera shows a scan line, and the gate page opens with a short splash once per browser session. `prefers-reduced-motion` turns it all into plain fades and stops loops.
 - Charts use `components/column-chart.tsx` with `--chart-1` and `--chart-2`, which were checked for contrast and colour blindness in light and dark mode.
 - Shared pieces: `AdminPage` (layout, title, flash message), `PageHeader`, `BranchPicker`, `Pagination`, `FormField`.
 - Routes are called by name with Ziggy's `route()` helper.

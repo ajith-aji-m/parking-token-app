@@ -7,8 +7,12 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-    --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Sora', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Motion: a strong ease-out for things entering, short durations (emil-design-eng). */
+    --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -57,8 +61,9 @@
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-ring: var(--sidebar-ring);
 
-    --color-brand-teal: var(--brand-teal);
-    --color-brand-yellow: var(--brand-yellow);
+    --color-brand-iris: var(--brand-iris);
+    --color-brand-mango: var(--brand-mango);
+    --color-brand-orange: var(--brand-orange);
     --color-plate-band: var(--plate-band);
 }
 
@@ -81,77 +86,79 @@
 }
 
 :root {
-    --background: hsl(160, 20%, 98%);
-    --foreground: hsl(0, 0%, 3.9%);
-    --card: hsl(0, 0%, 100%);
-    --card-foreground: hsl(0, 0%, 3.9%);
-    --popover: hsl(0, 0%, 100%);
-    --popover-foreground: hsl(0, 0%, 3.9%);
-    --primary: hsl(48, 96%, 53%);
-    --primary-foreground: hsl(175, 60%, 12%);
-    --secondary: hsl(170, 30%, 95%);
-    --secondary-foreground: hsl(175, 77%, 20%);
-    --muted: hsl(170, 20%, 96%);
-    --muted-foreground: hsl(175, 10%, 40%);
-    --accent: hsl(170, 40%, 93%);
-    --accent-foreground: hsl(175, 77%, 20%);
-    --destructive: hsl(0, 84.2%, 60.2%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 92.8%);
-    --input: hsl(0, 0%, 89.8%);
-    --ring: hsl(175, 77%, 26%);
-    --chart-1: hsl(175, 100%, 29%);
-    --chart-2: hsl(25, 80%, 50%);
-    --chart-3: hsl(197, 37%, 24%);
-    --chart-4: hsl(43, 74%, 66%);
-    --chart-5: hsl(27, 87%, 67%);
-    --radius: 0.5rem;
-    --sidebar-background: hsl(175, 77%, 24%);
-    --sidebar-foreground: hsl(170, 40%, 92%);
-    --sidebar-primary: hsl(48, 96%, 53%);
-    --sidebar-primary-foreground: hsl(175, 60%, 12%);
-    --sidebar-accent: hsl(175, 60%, 32%);
-    --sidebar-accent-foreground: hsl(0, 0%, 100%);
-    --sidebar-border: hsl(175, 50%, 30%);
-    --sidebar-ring: hsl(48, 96%, 53%);
-    --brand-teal: hsl(175, 77%, 26%);
-    --brand-yellow: hsl(48, 96%, 53%);
+    /* Iris and Mango: violet-blue for the header and Exit, a deep orange (white text) for Entry, mango for small highlights. */
+    --background: #f6f5ff;
+    --foreground: #1b1340;
+    --card: #ffffff;
+    --card-foreground: #1b1340;
+    --popover: #ffffff;
+    --popover-foreground: #1b1340;
+    --primary: #d2470a;
+    --primary-foreground: #ffffff;
+    --secondary: #efedfb;
+    --secondary-foreground: #3b2dbf;
+    --muted: #f1f0fa;
+    --muted-foreground: #5b5680;
+    --accent: #eceaff;
+    --accent-foreground: #3b2dbf;
+    --destructive: hsl(0, 72%, 46%);
+    --destructive-foreground: #ffffff;
+    --border: #e6e3f5;
+    --input: #dcd8f0;
+    --ring: #4b3bdb;
+    --chart-1: #4b3bdb;
+    --chart-2: #d2470a;
+    --chart-3: #12b886;
+    --chart-4: #ffb020;
+    --chart-5: #8f85ff;
+    --radius: 0.625rem;
+    --sidebar-background: #4b3bdb;
+    --sidebar-foreground: #eceaff;
+    --sidebar-primary: #ffffff;
+    --sidebar-primary-foreground: #4b3bdb;
+    --sidebar-accent: #5b4ce6;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #6a5ce8;
+    --sidebar-ring: #ffb020;
+    --brand-iris: #4b3bdb;
+    --brand-mango: #ffb020;
+    --brand-orange: #d2470a;
     --plate-band: hsl(224, 76%, 48%); /* the blue IND strip on a number plate */
 }
 
 .dark {
-    --background: hsl(178, 45%, 6%);
-    --foreground: hsl(0, 0%, 98%);
-    --card: hsl(178, 40%, 8%);
-    --card-foreground: hsl(0, 0%, 98%);
-    --popover: hsl(0, 0%, 3.9%);
-    --popover-foreground: hsl(0, 0%, 98%);
-    --primary: hsl(48, 96%, 53%);
-    --primary-foreground: hsl(175, 60%, 10%);
-    --secondary: hsl(175, 40%, 14%);
-    --secondary-foreground: hsl(170, 40%, 92%);
-    --muted: hsl(175, 40%, 10%);
-    --muted-foreground: hsl(170, 15%, 65%);
-    --accent: hsl(175, 40%, 16%);
-    --accent-foreground: hsl(170, 40%, 92%);
-    --destructive: hsl(0, 84%, 60%);
-    --destructive-foreground: hsl(0, 0%, 98%);
-    --border: hsl(0, 0%, 14.9%);
-    --input: hsl(0, 0%, 14.9%);
-    --ring: hsl(0, 0%, 83.1%);
-    --chart-1: hsl(173, 55%, 42%);
-    --chart-2: hsl(25, 75%, 55%);
-    --chart-3: hsl(30, 80%, 55%);
-    --chart-4: hsl(280, 65%, 60%);
-    --chart-5: hsl(340, 75%, 55%);
-    --sidebar-background: hsl(178, 55%, 10%);
-    --sidebar-foreground: hsl(170, 30%, 85%);
-    --sidebar-primary: hsl(48, 96%, 53%);
-    --sidebar-primary-foreground: hsl(175, 60%, 10%);
-    --sidebar-accent: hsl(175, 50%, 18%);
-    --sidebar-accent-foreground: hsl(0, 0%, 100%);
-    --sidebar-border: hsl(175, 40%, 16%);
-    --sidebar-ring: hsl(48, 96%, 53%);
+    --background: #0d0b1e;
+    --foreground: #f2f0ff;
+    --card: #17142f;
+    --card-foreground: #f2f0ff;
+    --popover: #17142f;
+    --popover-foreground: #f2f0ff;
+    --primary: #d2470a;
+    --primary-foreground: #ffffff;
+    --secondary: #1f1b3d;
+    --secondary-foreground: #e4e1ff;
+    --muted: #1a1735;
+    --muted-foreground: #aba6cf;
+    --accent: #252049;
+    --accent-foreground: #e4e1ff;
+    --destructive: hsl(0, 72%, 56%);
+    --destructive-foreground: #ffffff;
+    --border: #28244a;
+    --input: #302b55;
+    --ring: #8f85ff;
+    --chart-1: #8f85ff;
+    --chart-2: #e8590c;
+    --chart-3: #34d399;
+    --chart-4: #ffb020;
+    --chart-5: #c4b5fd;
+    --sidebar-background: #17133a;
+    --sidebar-foreground: #d9d5ff;
+    --sidebar-primary: #ffffff;
+    --sidebar-primary-foreground: #4b3bdb;
+    --sidebar-accent: #241e52;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #28244a;
+    --sidebar-ring: #ffb020;
 }
 
 @layer base {
@@ -161,5 +168,156 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+/*
+  Motion. Only transform and opacity move, so it stays smooth on cheap phones.
+  Screens and pages enter in 150-220 ms. Anything used many times a day stays short.
+  Reduced motion keeps a plain fade and stops every loop.
+*/
+@keyframes pt-fade-in {
+    from {
+        opacity: 0;
+    }
+}
+@keyframes pt-rise-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+@keyframes pt-page-in {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+}
+@keyframes pt-pop-in {
+    from {
+        opacity: 0;
+        transform: scale(0.94);
+    }
+}
+@keyframes pt-ticket-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+}
+@keyframes pt-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(100%);
+    }
+}
+@keyframes pt-drop-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+}
+@keyframes pt-draw {
+    from {
+        stroke-dashoffset: 24;
+    }
+}
+@keyframes pt-sweep {
+    from {
+        transform: translateY(-40px);
+    }
+    to {
+        transform: translateY(40px);
+    }
+}
+@keyframes pt-drive {
+    from {
+        transform: translateX(-40px);
+    }
+    to {
+        transform: translateX(240px);
+    }
+}
+@keyframes pt-splash-out {
+    to {
+        opacity: 0;
+        visibility: hidden;
+    }
+}
+
+.pt-view {
+    animation: pt-rise-in 200ms var(--ease-out-strong) backwards;
+}
+.pt-page {
+    animation: pt-page-in 160ms var(--ease-out-strong) backwards;
+}
+.pt-pop {
+    animation: pt-pop-in 180ms var(--ease-out-strong) backwards;
+}
+.pt-ticket {
+    animation: pt-ticket-in 220ms var(--ease-out-strong) backwards;
+}
+.pt-toast {
+    animation: pt-toast-in 220ms ease backwards;
+}
+.pt-drop {
+    animation: pt-drop-in 200ms var(--ease-out-strong) backwards;
+}
+.pt-draw {
+    stroke-dasharray: 24;
+    animation: pt-draw 240ms var(--ease-out-strong) 120ms backwards;
+}
+.pt-sweep {
+    animation: pt-sweep 1.6s ease-in-out infinite alternate;
+}
+.pt-drive {
+    animation: pt-drive 1.4s linear infinite;
+}
+.pt-splash-out {
+    animation: pt-splash-out 220ms ease forwards;
+}
+.pt-logo-in {
+    animation: pt-pop-in 420ms var(--ease-out-strong) backwards;
+}
+.pt-word-in {
+    animation: pt-rise-in 420ms var(--ease-out-strong) 100ms backwards;
+}
+/* A short, uneven stagger for a group seen once per page, never on rows used all day. */
+.pt-stagger > * {
+    animation: pt-rise-in 220ms var(--ease-out-strong) backwards;
+}
+.pt-stagger > :nth-child(2) {
+    animation-delay: 40ms;
+}
+.pt-stagger > :nth-child(3) {
+    animation-delay: 70ms;
+}
+.pt-stagger > :nth-child(4) {
+    animation-delay: 95ms;
+}
+.pt-stagger > :nth-child(5) {
+    animation-delay: 115ms;
+}
+.pt-stagger > :nth-child(n + 6) {
+    animation-delay: 130ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pt-view,
+    .pt-page,
+    .pt-pop,
+    .pt-ticket,
+    .pt-toast,
+    .pt-drop,
+    .pt-logo-in,
+    .pt-word-in,
+    .pt-stagger > * {
+        animation-name: pt-fade-in;
+        animation-delay: 0s;
+    }
+    .pt-draw,
+    .pt-sweep,
+    .pt-drive {
+        animation: none;
     }
 }

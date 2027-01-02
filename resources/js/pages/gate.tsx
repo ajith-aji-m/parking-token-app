@@ -1,10 +1,12 @@
 import { FormField } from '@/components/form-field';
 import { GateHome, type Screen } from '@/components/gate/gate-home';
+import { CarLoader, GateSplash } from '@/components/gate/gate-splash';
 import { ShiftPanel } from '@/components/gate/shift-panel';
 import { TokenTicket } from '@/components/gate/token-ticket';
 import { VehicleIn } from '@/components/gate/vehicle-in';
 import { VehicleList } from '@/components/gate/vehicle-list';
 import { VehicleOut } from '@/components/gate/vehicle-out';
+import { ParkingMark } from '@/components/parking-mark';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAppearance } from '@/hooks/use-appearance';
@@ -33,7 +35,7 @@ import {
 import { preparePlates } from '@/lib/plate';
 import { cn } from '@/lib/utils';
 import { Head } from '@inertiajs/react';
-import { ChevronLeft, Moon, Sun, SunMoon } from 'lucide-react';
+import { ChevronLeft, LoaderCircle, Moon, Sun, SunMoon } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 const HEADINGS: Record<Screen, string> = { home: 'Gate home', entry: 'New entry', token: 'Token', exit: 'Vehicle exit', shift: 'My shift' };
@@ -66,7 +68,7 @@ function SignIn({ notice, onSignIn }: { notice: string; onSignIn: (session: Sess
     };
 
     return (
-        <form onSubmit={submit} className="bg-card space-y-5 rounded-3xl p-5 shadow-lg">
+        <form onSubmit={submit} className="bg-card pt-view space-y-5 rounded-3xl p-5 shadow-lg">
             <h1 className="text-lg font-semibold">Attendant sign in</h1>
             {notice && (
                 <p role="status" className="bg-muted rounded-lg p-3 text-sm">
@@ -118,7 +120,7 @@ function StartShift({ last, onStart, onError }: { last: Shift | null; onStart: (
     const difference = Number(last?.difference ?? 0);
 
     return (
-        <section className="bg-card space-y-4 rounded-3xl p-5 shadow-lg">
+        <section className="bg-card pt-view space-y-4 rounded-3xl p-5 shadow-lg">
             {last && (
                 <p role="status" className="bg-muted rounded-lg p-3 text-sm">
                     Shift ended. Hand over {formatRupeesExact(last.cash_handed_over ?? 0)}.{' '}
@@ -288,21 +290,24 @@ export default function Gate() {
     const ended = shift?.ended_at ? shift : null;
     const colours = COLOURS[appearance];
     const atHome = working && config && screen === 'home';
+    const showSwitch = working && config && (screen === 'entry' || (screen === 'exit' && !leaving));
 
     return (
         <>
             <Head title="Gate" />
+            <GateSplash />
             <div className="bg-background min-h-svh">
-                <header className={cn('bg-sidebar rounded-b-3xl text-white', atHome ? 'pb-14' : 'pb-1')}>
+                <header className={cn('bg-sidebar rounded-b-3xl text-white transition-colors duration-200', atHome ? 'pb-14' : 'pb-1')}>
                     <div className="mx-auto flex max-w-md items-center gap-2.5 px-4 py-4">
                         {working && config && screen !== 'home' && (
                             <button type="button" onClick={() => go('home')} aria-label="Back to gate home" className={HEADER_BUTTON}>
                                 <ChevronLeft aria-hidden="true" className="size-6" />
                             </button>
                         )}
+                        {(!working || !config || screen === 'home') && <ParkingMark className="size-11" />}
                         <div className="min-w-0 flex-1">
                             {session && (
-                                <p className="text-brand-yellow truncate text-sm font-medium">
+                                <p className="text-brand-mango truncate text-sm font-medium">
                                     {[config?.branch.name, session.attendant.name].filter(Boolean).join(' · ')}
                                 </p>
                             )}
@@ -313,10 +318,14 @@ export default function Gate() {
                                 role="status"
                                 className="flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap"
                             >
-                                <span
-                                    aria-hidden="true"
-                                    className={cn('size-2 rounded-full', online && !unsent ? 'bg-green-500' : 'bg-orange-400')}
-                                />
+                                {unsent && online ? (
+                                    <LoaderCircle aria-hidden="true" className="size-3.5 motion-safe:animate-spin" />
+                                ) : (
+                                    <span
+                                        aria-hidden="true"
+                                        className={cn('size-2 rounded-full', online && !unsent ? 'bg-green-500' : 'bg-orange-400')}
+                                    />
+                                )}
                                 {unsent ? `${unsent} to send` : online ? 'Synced' : 'Offline'}
                             </span>
                         )}
@@ -330,16 +339,40 @@ export default function Gate() {
                             <span className="text-[11px] font-semibold">{colours.label}</span>
                         </button>
                     </div>
+                    {showSwitch && (
+                        <div className="mx-auto max-w-md px-4 pb-3">
+                            <div role="group" aria-label="Gate mode" className="relative grid grid-cols-2 rounded-2xl bg-white/15 p-1">
+                                <span
+                                    aria-hidden="true"
+                                    className={cn(
+                                        'bg-primary absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-xl motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-[var(--ease-out-strong)]',
+                                        screen === 'exit' && 'translate-x-full',
+                                    )}
+                                />
+                                {(['entry', 'exit'] as const).map((to) => (
+                                    <button
+                                        key={to}
+                                        type="button"
+                                        aria-pressed={screen === to}
+                                        onClick={() => screen !== to && go(to)}
+                                        className="relative h-11 rounded-xl text-base font-bold outline-none focus-visible:ring-2 focus-visible:ring-white"
+                                    >
+                                        {to === 'entry' ? 'Entry' : 'Exit'}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
                 </header>
 
                 <main className="mx-auto max-w-md space-y-4 p-4">
                     {session && unsent > 0 && (
-                        <p role="status" className="bg-card rounded-lg border p-3 text-sm">
+                        <p role="status" className="bg-card pt-drop rounded-lg border p-3 text-sm">
                             {unsent} not sent yet. Keep this page open; it tries again by itself.
                         </p>
                     )}
                     {problem && (
-                        <p role="alert" className="text-destructive bg-card rounded-lg border p-3 text-sm">
+                        <p role="alert" className="text-destructive bg-card pt-drop rounded-lg border p-3 text-sm">
                             {problem}
                         </p>
                     )}
@@ -360,7 +393,9 @@ export default function Gate() {
                                 Try again
                             </Button>
                         ) : (
-                            <p className="text-muted-foreground p-4 text-center text-sm">Loading…</p>
+                            <div className="text-muted-foreground flex justify-center p-6">
+                                <CarLoader label="Getting your gate ready" />
+                            </div>
                         )
                     ) : !shift || ended ? (
                         <StartShift
@@ -372,7 +407,7 @@ export default function Gate() {
                             }}
                         />
                     ) : (
-                        <>
+                        <div key={screen + (leaving ? '-pay' : '')} className="pt-view">
                             {screen === 'home' && (
                                 <GateHome home={home} shift={shift} timezone={config.branch.timezone} hasTicket={issued !== null} go={go} />
                             )}
@@ -411,7 +446,7 @@ export default function Gate() {
                             {screen === 'shift' && (
                                 <ShiftPanel shift={shift} timezone={config.branch.timezone} onError={onError} onChange={setShift} />
                             )}
-                        </>
+                        </div>
                     )}
                     {session && (!working || screen === 'shift' || !config) && (
                         <Button variant="ghost" className="h-12 w-full" onClick={leave}>
@@ -424,7 +459,7 @@ export default function Gate() {
                     <div className="pointer-events-none fixed inset-x-0 bottom-0 p-4">
                         <div
                             role="status"
-                            className="bg-foreground text-background pointer-events-auto mx-auto flex max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold shadow-lg"
+                            className="bg-foreground text-background pt-toast pointer-events-auto mx-auto flex max-w-md items-center gap-3 rounded-2xl px-4 py-3 text-sm font-semibold shadow-lg"
                         >
                             <span className="flex-1">{toast}</span>
                             <button type="button" onClick={() => setToast('')} className="min-h-10 px-2 underline">

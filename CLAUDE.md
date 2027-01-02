@@ -15,7 +15,8 @@ Laravel 13 backend + admin web app (Inertia 2, React 19, TypeScript, Tailwind 4,
 - Visits and payments use UUIDs made on the phone; writes must stay idempotent.
 - Money is `decimal(10,2)` rupees. Times are stored in UTC and shown in the branch time zone.
 - Keep it fast: eager load, paginate lists, select needed columns, index hot columns, queue slow work and broadcasts.
-- Colours come from CSS variables in `resources/css/app.css` (teal `--brand-teal`, yellow `--primary`). Don't hard-code new colours.
+- Colours come from CSS variables in `resources/css/app.css` (iris `--brand-iris`, orange `--primary` with white text, mango `--brand-mango` for small highlights). Don't hard-code new colours.
+- Motion: use the `pt-*` classes in `app.css` (transform and opacity only, 150-250 ms). Every animation has a reduced-motion fallback there.
 
 ## Checks before a commit
 

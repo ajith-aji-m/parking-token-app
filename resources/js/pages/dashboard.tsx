@@ -55,7 +55,7 @@ export default function Dashboard({ branches, branchId, stats, alerts, byAttenda
 
             <BranchAlerts alerts={alerts} />
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="pt-stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Stat label="Vehicles inside" value={stats.inside} icon={Car} />
                 <Stat label="Cash today" value={formatRupees(stats.cash)} icon={IndianRupee} />
                 <Stat label="GPay / UPI today" value={formatRupees(stats.upi)} icon={Smartphone} />

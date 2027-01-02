@@ -1,11 +1,12 @@
-import AppLogoIcon from './app-logo-icon';
+import { ParkingMark } from './parking-mark';
 
 export default function AppLogo() {
     return (
         <>
-            <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-md">
-                <AppLogoIcon className="size-5 fill-current" />
-            </div>
+            {/* Wrapped, because the sidebar shrinks a bare svg to icon size. */}
+            <span className="flex size-8 shrink-0">
+                <ParkingMark className="size-8" />
+            </span>
             <div className="ml-1 grid flex-1 text-left text-sm">
                 <span className="mb-0.5 truncate leading-none font-semibold">Parking Token</span>
             </div>
